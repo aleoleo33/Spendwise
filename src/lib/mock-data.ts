@@ -6,10 +6,10 @@ function generateId(): string {
 
 // ─── Accounts ──────────────────────────────────────────────────────────────────
 export const MOCK_ACCOUNTS: Account[] = [
-  { id: 'acc-1', name: 'BCA', type: 'Bank', initialBalance: 8500000, color: '#2563EB' },
-  { id: 'acc-2', name: 'Jago', type: 'Bank', initialBalance: 3200000, color: '#059669' },
-  { id: 'acc-3', name: 'GoPay', type: 'E-Wallet', initialBalance: 500000, color: '#7C3AED' },
-  { id: 'acc-4', name: 'Cash', type: 'Cash', initialBalance: 300000, color: '#F59E0B' },
+  { id: 'acc-1', name: 'BCA', type: 'Bank', initialBalance: 8500000, color: '#1d5fbf' },
+  { id: 'acc-2', name: 'Jago', type: 'Bank', initialBalance: 3200000, color: '#1b7a42' },
+  { id: 'acc-3', name: 'GoPay', type: 'E-Wallet', initialBalance: 500000, color: '#0f766e' },
+  { id: 'acc-4', name: 'Cash', type: 'Cash', initialBalance: 300000, color: '#b45309' },
 ];
 
 // ─── Budgets ───────────────────────────────────────────────────────────────────
@@ -34,7 +34,7 @@ export const MOCK_GOALS: SavingsGoal[] = [
     targetAmount: 30000000,
     currentAmount: 18000000,
     deadline: '2026-12-31',
-    icon: '💻',
+    icon: 'laptop',
   },
   {
     id: 'goal-2',
@@ -42,7 +42,7 @@ export const MOCK_GOALS: SavingsGoal[] = [
     targetAmount: 50000000,
     currentAmount: 32000000,
     deadline: '2027-06-30',
-    icon: '🛡️',
+    icon: 'shield',
   },
   {
     id: 'goal-3',
@@ -50,7 +50,7 @@ export const MOCK_GOALS: SavingsGoal[] = [
     targetAmount: 10000000,
     currentAmount: 4500000,
     deadline: '2026-09-01',
-    icon: '✈️',
+    icon: 'plane',
   },
   {
     id: 'goal-4',
@@ -58,7 +58,7 @@ export const MOCK_GOALS: SavingsGoal[] = [
     targetAmount: 15000000,
     currentAmount: 9000000,
     deadline: '2026-08-15',
-    icon: '📱',
+    icon: 'smartphone',
   },
 ];
 
@@ -215,7 +215,7 @@ function generateTransactions(): Transaction[] {
 export const MOCK_TRANSACTIONS: Transaction[] = generateTransactions();
 
 export const DEFAULT_PREFERENCES = {
-  theme: 'dark' as const,
+  theme: 'light' as const,
   currency: 'IDR',
   dateFormat: 'dd/MM/yyyy',
   sidebarCollapsed: false,

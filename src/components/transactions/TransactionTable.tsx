@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useFinance } from '@/context/FinanceContext';
-import { formatCurrency, formatDate, CATEGORY_COLORS } from '@/lib/constants';
+import { formatCurrency, formatDate } from '@/lib/constants';
 import { Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Transaction } from '@/types';
 
@@ -33,27 +33,29 @@ export default function TransactionTable({ onEdit, limit }: Props) {
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
 
   const handleDelete = (id: string) => {
-    if (confirm('Delete this transaction?')) {
+    if (confirm('Delete this transaction record?')) {
       dispatch({ type: 'DELETE_TRANSACTION', payload: id });
     }
   };
 
   return (
-    <div className="animate-fade-in">
+    <div className="space-y-3">
       {!limit && (
-        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="flex flex-col sm:flex-row gap-2.5">
           <input
-            className="input flex-1"
-            placeholder="Search transactions..."
+            className="input flex-1 text-xs"
+            placeholder="Filter by payee, category, or account..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           />
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
             {(['all', 'income', 'expense'] as const).map((type) => (
               <button
                 key={type}
                 onClick={() => { setFilterType(type); setPage(0); }}
-                className={`btn px-4 py-2 capitalize text-sm ${filterType === type ? 'btn-primary' : 'btn-secondary'}`}
+                className={`btn px-3 py-1.5 capitalize text-xs ${
+                  filterType === type ? 'btn-primary' : 'btn-secondary'
+                }`}
               >
                 {type}
               </button>
@@ -62,62 +64,69 @@ export default function TransactionTable({ onEdit, limit }: Props) {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="text-left px-4 py-3 text-muted-foreground font-medium">Date</th>
-              <th className="text-left px-4 py-3 text-muted-foreground font-medium">Category</th>
-              <th className="text-left px-4 py-3 text-muted-foreground font-medium">Description</th>
-              <th className="text-left px-4 py-3 text-muted-foreground font-medium hidden md:table-cell">Account</th>
-              <th className="text-left px-4 py-3 text-muted-foreground font-medium hidden lg:table-cell">Method</th>
-              <th className="text-right px-4 py-3 text-muted-foreground font-medium">Amount</th>
-              <th className="text-center px-4 py-3 text-muted-foreground font-medium">Actions</th>
+      <div className="overflow-x-auto rounded border border-border">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-border bg-secondary/50 text-muted-foreground">
+              <th className="text-left px-3.5 py-2.5 font-medium">Date</th>
+              <th className="text-left px-3.5 py-2.5 font-medium">Description</th>
+              <th className="text-left px-3.5 py-2.5 font-medium">Category</th>
+              <th className="text-left px-3.5 py-2.5 font-medium hidden md:table-cell">Account</th>
+              <th className="text-left px-3.5 py-2.5 font-medium hidden lg:table-cell">Method</th>
+              <th className="text-right px-3.5 py-2.5 font-medium">Amount</th>
+              <th className="text-right px-3.5 py-2.5 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {paged.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-muted-foreground">
-                  No transactions found.
+                <td colSpan={7} className="text-center py-10 text-muted-foreground">
+                  No records match the filter criteria.
                 </td>
               </tr>
             ) : (
               paged.map((tx) => (
-                <tr key={tx.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(tx.date)}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                      style={{
-                        background: `${CATEGORY_COLORS[tx.category] || '#6B7280'}20`,
-                        color: CATEGORY_COLORS[tx.category] || '#6B7280',
-                      }}
-                    >
+                <tr key={tx.id} className="hover:bg-muted/40 transition-colors">
+                  <td className="px-3.5 py-2.5 text-muted-foreground whitespace-nowrap tabular-nums">
+                    {formatDate(tx.date)}
+                  </td>
+                  <td className="px-3.5 py-2.5 font-medium text-foreground max-w-[200px] truncate">
+                    {tx.description}
+                  </td>
+                  <td className="px-3.5 py-2.5 whitespace-nowrap">
+                    <span className="badge">
                       {tx.category}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-foreground max-w-[200px] truncate">{tx.description}</td>
-                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{tx.account}</td>
-                  <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{tx.paymentMethod}</td>
-                  <td className={`px-4 py-3 text-right font-semibold whitespace-nowrap ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
-                    {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
+                  <td className="px-3.5 py-2.5 text-muted-foreground hidden md:table-cell whitespace-nowrap">
+                    {tx.account}
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-center gap-2">
+                  <td className="px-3.5 py-2.5 text-muted-foreground hidden lg:table-cell whitespace-nowrap">
+                    {tx.paymentMethod}
+                  </td>
+                  {/* Quiet polarity: income green with +, ordinary expenses in ink */}
+                  <td
+                    className={`px-3.5 py-2.5 text-right font-medium tabular-nums whitespace-nowrap ${
+                      tx.type === 'income' ? 'text-success' : 'text-foreground'
+                    }`}
+                  >
+                    {tx.type === 'income' ? '+' : ''}{formatCurrency(tx.amount)}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-1">
                       <button
                         onClick={() => onEdit(tx)}
-                        className="p-1.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
-                        title="Edit"
+                        className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-foreground"
+                        title="Edit record"
                       >
-                        <Pencil size={14} />
+                        <Pencil size={13} />
                       </button>
                       <button
                         onClick={() => handleDelete(tx.id)}
-                        className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                        title="Delete"
+                        className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-destructive"
+                        title="Delete record"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   </td>
@@ -129,27 +138,29 @@ export default function TransactionTable({ onEdit, limit }: Props) {
       </div>
 
       {!limit && totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4">
-          <p className="text-sm text-muted-foreground">
-            {filtered.length} transactions
-          </p>
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
+          <span className="tabular-nums">
+            Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filtered.length)} of {filtered.length} entries
+          </span>
+          <div className="flex items-center gap-1.5">
             <button
-              onClick={() => setPage(p => Math.max(0, p - 1))}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}
-              className="btn btn-secondary p-2 disabled:opacity-40"
+              className="btn btn-secondary p-1.5 disabled:opacity-40"
+              aria-label="Previous page"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={14} />
             </button>
-            <span className="text-sm text-foreground">
+            <span className="tabular-nums px-2 font-medium text-foreground">
               {page + 1} / {totalPages}
             </span>
             <button
-              onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-              disabled={page === totalPages - 1}
-              className="btn btn-secondary p-2 disabled:opacity-40"
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              disabled={page >= totalPages - 1}
+              className="btn btn-secondary p-1.5 disabled:opacity-40"
+              aria-label="Next page"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={14} />
             </button>
           </div>
         </div>

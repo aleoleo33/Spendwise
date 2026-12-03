@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Wallet, TrendingUp, TrendingDown, Percent, BarChart3 } from 'lucide-react';
 import { useFinance } from '@/context/FinanceContext';
 import { formatCurrency } from '@/lib/constants';
 import StatCard from '@/components/ui/StatCard';
@@ -12,6 +11,7 @@ import SpendingDonutChart from '@/components/charts/SpendingDonutChart';
 import WeeklyHeatmap from '@/components/charts/WeeklyHeatmap';
 import TransactionTable from '@/components/transactions/TransactionTable';
 import TransactionForm from '@/components/transactions/TransactionForm';
+import Link from 'next/link';
 import type { Transaction } from '@/types';
 
 export default function DashboardPage() {
@@ -26,53 +26,53 @@ export default function DashboardPage() {
   const savedAmount = monthlyIncome - monthlyExpenses;
 
   return (
-    <div className="space-y-6 max-w-[1600px]">
-      {/* Hero */}
-      <HeroCard savedAmount={savedAmount} savingsRate={savingsRate} onAddTransaction={openAdd} />
+    <div className="space-y-6 max-w-[1520px] mx-auto">
+      {/* Overview Title Row */}
+      <HeroCard
+        savedAmount={savedAmount}
+        savingsRate={savingsRate}
+        onAddTransaction={openAdd}
+      />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      {/* KPI Row (Type-led, No icon chips) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <StatCard
-          title="Total Balance"
-          value={formatCurrency(totalBalance)}
-          change={8}
-          changeLabel="vs last month"
-          icon={<Wallet size={20} className="text-primary" />}
-          iconBg="bg-primary/10"
+          title="Net Worth"
+          value={formatCurrency(netWorth)}
+          change={12}
+          changeLabel="vs last quarter"
+          isLeading={true}
         />
         <StatCard
           title="Monthly Income"
           value={formatCurrency(monthlyIncome)}
           change={5}
-          icon={<TrendingUp size={20} className="text-success" />}
-          iconBg="bg-success/10"
+          changeLabel="regular & freelance"
         />
         <StatCard
           title="Monthly Expenses"
           value={formatCurrency(monthlyExpenses)}
           change={-3}
-          icon={<TrendingDown size={20} className="text-destructive" />}
-          iconBg="bg-destructive/10"
+          changeLabel="vs last month"
+          polarity="inverted"
         />
         <StatCard
-          title="Savings Rate"
-          value={`${savingsRate}%`}
-          change={savingsRate > 30 ? 2 : -1}
-          icon={<Percent size={20} className="text-warning" />}
-          iconBg="bg-warning/10"
+          title="Net Monthly Savings"
+          value={formatCurrency(savedAmount)}
+          change={savingsRate > 20 ? savingsRate : -savingsRate}
+          changeLabel={`${savingsRate}% retention`}
         />
         <StatCard
-          title="Net Worth"
-          value={formatCurrency(netWorth)}
-          change={12}
-          icon={<BarChart3 size={20} className="text-purple-500" />}
-          iconBg="bg-purple-500/10"
+          title="Liquid Balance"
+          value={formatCurrency(totalBalance)}
+          change={8}
+          changeLabel="4 linked accounts"
         />
       </div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="xl:col-span-2">
+      {/* Primary Analytics Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        <div className="lg:col-span-2">
           <CashFlowChart />
         </div>
         <div>
@@ -80,25 +80,34 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Heatmap + Insights */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      {/* Activity Heatmap + Findings */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         <WeeklyHeatmap />
         <InsightCards />
       </div>
 
-      {/* Recent Transactions */}
+      {/* Ledger Table Section */}
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-base font-semibold text-foreground">Recent Transactions</h3>
-            <p className="text-xs text-muted-foreground">Latest 8 transactions</p>
+            <h2 className="text-sm sm:text-base font-semibold text-foreground">
+              Recent Transactions
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Latest postings across current accounts and cards
+            </p>
           </div>
-          <a href="/transactions" className="text-sm text-primary hover:underline">View all →</a>
+          <Link
+            href="/transactions"
+            className="text-xs font-medium text-foreground hover:underline"
+          >
+            View all ledger records →
+          </Link>
         </div>
-        <TransactionTable onEdit={openEdit} limit={8} />
+        <TransactionTable onEdit={openEdit} limit={7} />
       </div>
 
-      {/* Transaction Modal */}
+      {/* Add / Edit Transaction Modal */}
       {showForm && <TransactionForm transaction={editingTx} onClose={closeForm} />}
     </div>
   );

@@ -3,115 +3,148 @@
 import React, { useMemo } from 'react';
 import { useFinance } from '@/context/FinanceContext';
 import { formatCurrency } from '@/lib/constants';
-import { TrendingUp, TrendingDown, AlertTriangle, Lightbulb } from 'lucide-react';
+import { CheckCircle2, AlertCircle, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 
 interface Insight {
-  type: 'positive' | 'negative' | 'warning' | 'info';
-  text: string;
+  id: string;
+  type: 'positive' | 'negative' | 'neutral';
+  title: string;
+  description: string;
 }
 
 export default function InsightCards() {
-  const { state, monthlyIncome, monthlyExpenses, savingsRate } = useFinance();
+  const { state, savingsRate } = useFinance();
 
   const insights: Insight[] = useMemo(() => {
-    const results: Insight[] = [];
+    const list: Insight[] = [];
     const now = new Date();
     const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
-    // Current month transactions
     const curTxs = state.transactions.filter((t) => {
       const d = new Date(t.date);
       return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && t.type === 'expense';
     });
 
-    // Previous month transactions
     const prevTxs = state.transactions.filter((t) => {
       const d = new Date(t.date);
       return d.getMonth() === prevMonth.getMonth() && d.getFullYear() === prevMonth.getFullYear() && t.type === 'expense';
     });
 
-    // Savings rate
-    if (savingsRate >= 30) {
-      results.push({ type: 'positive', text: `Great job! Your savings rate is ${savingsRate}% this month.` });
-    } else if (savingsRate < 10 && savingsRate >= 0) {
-      results.push({ type: 'warning', text: `Your savings rate is only ${savingsRate}%. Try to cut back on expenses.` });
+    // Savings rate observation
+    if (savingsRate >= 20) {
+      list.push({
+        id: 'savings',
+        type: 'positive',
+        title: 'Healthy Savings Rate',
+        description: `Current savings allocation is ${savingsRate}%, outperforming the standard 20% target.`,
+      });
+    } else {
+      list.push({
+        id: 'savings-low',
+        type: 'negative',
+        title: 'Savings Pace Warning',
+        description: `Savings rate is currently at ${savingsRate}%. Target minimum allocation is 20%.`,
+      });
     }
 
-    // Category spend changes
+    // Top Category
     const curCats: Record<string, number> = {};
     const prevCats: Record<string, number> = {};
     curTxs.forEach((t) => (curCats[t.category] = (curCats[t.category] || 0) + t.amount));
     prevTxs.forEach((t) => (prevCats[t.category] = (prevCats[t.category] || 0) + t.amount));
 
-    const topCurCat = Object.entries(curCats).sort((a, b) => b[1] - a[1])[0];
-    if (topCurCat) {
-      results.push({ type: 'info', text: `Largest expense category this month: ${topCurCat[0]} (${formatCurrency(topCurCat[1])}).` });
+    const sortedCats = Object.entries(curCats).sort((a, b) => b[1] - a[1]);
+    if (sortedCats[0]) {
+      list.push({
+        id: 'top-cat',
+        type: 'neutral',
+        title: `Primary Outgoing: ${sortedCats[0][0]}`,
+        description: `Represents ${formatCurrency(sortedCats[0][1])} of total monthly spend across ${curTxs.length} items.`,
+      });
     }
 
-    // Budget exceeded check
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    state.budgets
-      .filter((b) => b.month === currentMonth)
-      .forEach((b) => {
+    // Budget check
+    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const budgetAlerts = state.budgets
+      .filter((b) => b.month === currentMonthKey)
+      .map((b) => {
         const spent = curCats[b.category] || 0;
-        if (spent > b.monthlyLimit) {
-          results.push({ type: 'negative', text: `${b.category} budget exceeded! Spent ${formatCurrency(spent)} of ${formatCurrency(b.monthlyLimit)}.` });
-        } else if (spent > b.monthlyLimit * 0.8) {
-          results.push({ type: 'warning', text: `${b.category} budget is at ${Math.round((spent / b.monthlyLimit) * 100)}% — almost reached.` });
-        }
-      });
+        return { category: b.category, spent, limit: b.monthlyLimit };
+      })
+      .filter((b) => b.spent >= b.limit * 0.85);
 
-    // Food spending change
+    if (budgetAlerts.length > 0) {
+      const alert = budgetAlerts[0];
+      const isOver = alert.spent > alert.limit;
+      list.push({
+        id: 'budget-alert',
+        type: isOver ? 'negative' : 'neutral',
+        title: isOver ? `${alert.category} Budget Exceeded` : `${alert.category} at 85%+ Capacity`,
+        description: `${formatCurrency(alert.spent)} expended against ${formatCurrency(alert.limit)} monthly limit.`,
+      });
+    }
+
+    // Month-over-month food check
     if (curCats['Food & Drinks'] && prevCats['Food & Drinks']) {
-      const change = ((curCats['Food & Drinks'] - prevCats['Food & Drinks']) / prevCats['Food & Drinks']) * 100;
-      if (Math.abs(change) > 5) {
-        results.push({
-          type: change > 0 ? 'negative' : 'positive',
-          text: `Food & Drinks spending ${change > 0 ? 'increased' : 'decreased'} by ${Math.abs(Math.round(change))}% vs last month.`,
+      const delta = ((curCats['Food & Drinks'] - prevCats['Food & Drinks']) / prevCats['Food & Drinks']) * 100;
+      const rounded = Math.round(Math.abs(delta));
+      if (rounded > 4) {
+        list.push({
+          id: 'food-trend',
+          type: delta > 0 ? 'negative' : 'positive',
+          title: `Dining Spend ${delta > 0 ? 'Shift Upward' : 'Optimized'}`,
+          description: `Food & Drinks outgoings shifted ${delta > 0 ? '+' : '-'}${rounded}% compared to last calendar month.`,
         });
       }
     }
 
-    // Most used payment method
-    const pmCount: Record<string, number> = {};
-    curTxs.forEach((t) => (pmCount[t.paymentMethod] = (pmCount[t.paymentMethod] || 0) + 1));
-    const topPm = Object.entries(pmCount).sort((a, b) => b[1] - a[1])[0];
-    if (topPm) {
-      results.push({ type: 'info', text: `Most used payment method: ${topPm[0]} (${topPm[1]} transactions).` });
-    }
-
-    return results.slice(0, 5);
-  }, [state, monthlyIncome, monthlyExpenses, savingsRate]);
-
-  const iconMap = {
-    positive: <TrendingUp size={16} className="text-success" />,
-    negative: <TrendingDown size={16} className="text-destructive" />,
-    warning: <AlertTriangle size={16} className="text-warning" />,
-    info: <Lightbulb size={16} className="text-primary" />,
-  };
-
-  const bgMap = {
-    positive: 'bg-success/10 border-success/20',
-    negative: 'bg-destructive/10 border-destructive/20',
-    warning: 'bg-warning/10 border-warning/20',
-    info: 'bg-primary/10 border-primary/20',
-  };
+    return list.slice(0, 4);
+  }, [state, savingsRate]);
 
   return (
-    <div className="card p-5 animate-fade-in">
-      <h3 className="text-base font-semibold text-foreground mb-1">Financial Insights</h3>
-      <p className="text-xs text-muted-foreground mb-4">Auto-generated from your spending data</p>
-      <div className="flex flex-col gap-3">
-        {insights.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No insights yet. Add more transactions to see insights.</p>
-        ) : (
-          insights.map((ins, i) => (
-            <div key={i} className={`flex items-start gap-3 p-3 rounded-md border ${bgMap[ins.type]}`}>
-              <div className="mt-0.5">{iconMap[ins.type]}</div>
-              <p className="text-sm text-foreground">{ins.text}</p>
+    <div className="card p-5">
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="text-sm sm:text-base font-semibold text-foreground">
+            Ledger Findings
+          </h2>
+          <span className="text-xs text-muted-foreground">{insights.length} signals</span>
+        </div>
+        <p className="text-xs sm:text-sm text-muted-foreground mb-3">
+          Synthesized patterns from accounts and monthly records
+        </p>
+
+        <div className="space-y-2.5">
+          {insights.map((item) => (
+            <div
+              key={item.id}
+              className="p-3 rounded border border-border bg-background flex items-start gap-3"
+            >
+              <div className="mt-0.5 shrink-0">
+                {item.type === 'positive' && (
+                  <CheckCircle2 size={16} className="text-success" />
+                )}
+                {item.type === 'negative' && (
+                  <AlertCircle size={16} className="text-destructive" />
+                )}
+                {item.type === 'neutral' && (
+                  <ArrowUpRight size={16} className="text-muted-foreground" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-semibold text-foreground">{item.title}</p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
             </div>
-          ))
-        )}
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-5 pt-3 border-t border-border flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
+        <span>Evaluated from 4 linked accounts</span>
+        <span className="font-medium text-foreground">Real-time</span>
       </div>
     </div>
   );

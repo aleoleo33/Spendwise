@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { useFinance } from '@/context/FinanceContext';
-import { CATEGORY_COLORS, formatCurrency } from '@/lib/constants';
+import { formatCurrency } from '@/lib/constants';
 
 export default function SpendingDonutChart() {
   const { state } = useFinance();
@@ -32,37 +31,55 @@ export default function SpendingDonutChart() {
 
   const total = data.reduce((s, d) => s + d.value, 0);
 
+  // Top 5 categories + other
+  const topCategories = data.slice(0, 5);
+
   return (
-    <div className="card p-5 animate-fade-in">
-      <h3 className="text-base font-semibold text-foreground mb-1">Spending by Category</h3>
-      <p className="text-xs text-muted-foreground mb-4">This month — {formatCurrency(total)} total</p>
-      <ResponsiveContainer width="100%" height={280}>
-        <PieChart>
-          <Pie
-            data={data}
-            cx="50%"
-            cy="50%"
-            innerRadius={70}
-            outerRadius={100}
-            paddingAngle={3}
-            dataKey="value"
-          >
-            {data.map((entry) => (
-              <Cell
-                key={entry.name}
-                fill={CATEGORY_COLORS[entry.name] || '#6B7280'}
-              />
-            ))}
-          </Pie>
-          <Tooltip
-            contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '8px', fontSize: 12 }}
-            formatter={(value) => [formatCurrency(value as number), '']}
-          />
-          <Legend
-            formatter={(value) => <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{value}</span>}
-          />
-        </PieChart>
-      </ResponsiveContainer>
+    <div className="card p-5">
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="text-sm sm:text-base font-semibold text-foreground">
+            Monthly Outgoings
+          </h2>
+          <span className="text-sm font-semibold text-foreground tabular-nums">
+            {formatCurrency(total)}
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground mb-4">
+          Spending distributed across active categories
+        </p>
+
+        {/* Sorted Bar List with Tabular Figures */}
+        <div className="space-y-3">
+          {topCategories.map((cat, idx) => {
+            const share = total > 0 ? Math.round((cat.value / total) * 100) : 0;
+            const barBg = idx === 0 ? 'bg-[#1d5fbf]' : 'bg-foreground/75';
+
+            return (
+              <div key={cat.name} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs sm:text-sm">
+                  <span className="font-medium text-foreground">{cat.name}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground tabular-nums text-xs">{share}%</span>
+                    <span className="font-semibold text-foreground tabular-nums">{formatCurrency(cat.value)}</span>
+                  </div>
+                </div>
+                <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${barBg}`}
+                    style={{ width: `${share}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-5 pt-3 border-t border-border flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
+        <span>Active Categories</span>
+        <span className="font-medium text-foreground">{data.length} tracked</span>
+      </div>
     </div>
   );
 }

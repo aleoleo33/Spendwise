@@ -12,27 +12,30 @@ interface HeroCardProps {
 
 export default function HeroCard({ savedAmount, savingsRate, onAddTransaction }: HeroCardProps) {
   const now = new Date();
-  const monthName = now.toLocaleString('en-US', { month: 'long' });
+  const monthName = now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
   return (
-    <div className="card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
       <div>
-        <h1 className="text-xl font-semibold text-foreground mb-1">
-          Welcome Back 👋
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          Financial Overview
         </h1>
-        <p className="text-muted-foreground text-sm max-w-md">
-          You saved{' '}
-          <span className="text-success font-semibold">{formatCurrency(savedAmount)}</span>{' '}
-          this month in {monthName}.{' '}
-          {savingsRate > 0 && (
-            <>Savings rate <span className="text-success font-semibold">+{savingsRate}%</span>. Keep it up!</>
-          )}
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          {monthName} · Net savings at{' '}
+          <span className="font-semibold text-foreground">{savingsRate}%</span>{' '}
+          of monthly income ({formatCurrency(savedAmount)} net retained).
         </p>
       </div>
-      <button onClick={onAddTransaction} className="btn btn-primary shrink-0">
-        <Plus size={18} />
-        Add Transaction
-      </button>
+
+      <div className="flex items-center gap-3 shrink-0">
+        <button
+          onClick={onAddTransaction}
+          className="btn btn-primary text-xs sm:text-sm py-2 px-3.5"
+        >
+          <Plus size={15} />
+          Add Transaction
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,75 +1,61 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Menu, Search, Sun, Moon } from 'lucide-react';
+import { Menu, Sun, Moon, Search } from 'lucide-react';
 import { useFinance } from '@/context/FinanceContext';
 
 interface NavbarProps {
   onMobileMenuToggle?: () => void;
+  /** The screen's own name, shown on a phone where the sidebar has folded away. */
+  screenName?: string;
 }
 
-export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
+export default function Navbar({ onMobileMenuToggle, screenName }: NavbarProps) {
   const { state, dispatch } = useFinance();
   const { theme } = state.preferences;
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-    const root = document.documentElement;
-    if (
-      theme === 'dark' ||
-      (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-    ) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [theme]);
+  useEffect(() => setMounted(true), []);
 
   const toggleTheme = () => {
-    const newTheme = theme === 'dark' ? 'light' : 'dark';
     dispatch({
       type: 'UPDATE_PREFERENCES',
-      payload: { theme: newTheme },
+      payload: { theme: theme === 'dark' ? 'light' : 'dark' },
     });
   };
 
   return (
-    <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shrink-0">
-      <div className="flex items-center gap-3">
-        {/* Mobile menu button */}
-        <button
-          onClick={onMobileMenuToggle}
-          className="lg:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"
-          aria-label="Open navigation menu"
-        >
-          <Menu size={18} />
-        </button>
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur-sm sm:px-6">
+      <button
+        onClick={onMobileMenuToggle}
+        className="-ml-1 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+        aria-label="Buka navigasi"
+      >
+        <Menu size={18} strokeWidth={1.5} />
+      </button>
 
-        {/* Quick Search */}
-        <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 bg-background rounded-md border border-border text-muted-foreground w-64 md:w-80">
-          <Search size={14} />
-          <span className="text-xs">Search transactions or tags...</span>
-          <span className="ml-auto text-[10px] px-1 py-0.5 rounded bg-muted border border-border">Ctrl K</span>
-        </div>
+      <p className="truncate text-sm font-medium text-foreground lg:hidden">{screenName}</p>
+
+      <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
+        <Search size={15} strokeWidth={1.5} className="shrink-0 text-muted-foreground" />
+        <p className="truncate text-sm text-muted-foreground">
+          {state.transactions.length} transaksi tercatat di {state.accounts.length} rekening
+        </p>
       </div>
 
-      <div className="flex items-center gap-2">
-        {/* Currency badge */}
-        <span className="text-xs font-medium text-muted-foreground px-2 py-1 rounded bg-secondary">
-          IDR (Rp)
+      <div className="ml-auto flex items-center gap-2">
+        <span className="num hidden rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground sm:inline">
+          {state.preferences.currency}
         </span>
-
-        {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
-          className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Toggle visual theme"
+          className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label={theme === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
         >
           {mounted ? (
-            theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />
+            theme === 'dark' ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />
           ) : (
-            <div className="w-4 h-4" />
+            <span className="block size-4" />
           )}
         </button>
       </div>

@@ -2,19 +2,24 @@
 
 import React, { useState } from 'react';
 import { useFinance } from '@/context/FinanceContext';
-import { formatCurrency } from '@/lib/constants';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import { formatCurrency, formatSigned } from '@/lib/constants';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { Account } from '@/types';
-import { ACCOUNT_COLORS } from '@/lib/constants';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogClose,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const schema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  type: z.enum(['Bank', 'E-Wallet', 'Cash']),
+  name: z.string().min(1, 'Nama rekening wajib diisi'),
+  type: z.enum(['Bank', 'E-Wallet', 'Tunai']),
+  institution: z.string().min(1, 'Penerbit wajib diisi'),
   initialBalance: z.preprocess((v) => Number(v), z.number().min(0)),
-  color: z.string(),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -22,16 +27,15 @@ function generateId() { return Math.random().toString(36).substring(2, 11); }
 
 function AccountForm({ account, onClose }: { account?: Account | null; onClose: () => void }) {
   const { dispatch } = useFinance();
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
     defaultValues: {
       name: account?.name ?? '',
       type: account?.type ?? 'Bank',
+      institution: account?.institution ?? '',
       initialBalance: account?.initialBalance ?? 0,
-      color: account?.color ?? ACCOUNT_COLORS[0],
     },
   });
-  const selectedColor = watch('color');
 
   const onSubmit = (data: FormData) => {
     const acc: Account = { id: account?.id ?? generateId(), ...data };
@@ -40,116 +44,114 @@ function AccountForm({ account, onClose }: { account?: Account | null; onClose: 
   };
 
   return (
-    <>
-      <div className="overlay" onClick={onClose} />
-      <div className="modal p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-foreground">{account ? 'Edit Account' : 'Add Account'}</h2>
-          <button onClick={onClose} className="p-1.5 rounded hover:bg-secondary text-muted-foreground"><X size={18} /></button>
-        </div>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Account Identifier</label>
-            <input {...register('name')} className="input" placeholder="e.g. BCA, Jago, GoPay" />
-            {errors.name && <p className="text-xs text-destructive mt-1">{errors.name.message}</p>}
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-[440px]">
+        <DialogHeader>
+          <DialogTitle>{account ? 'Ubah rekening' : 'Tambah rekening'}</DialogTitle>
+          <DialogDescription>
+            Saldo awal rekening, lalu transaksi akan dihitung dari sana.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="acc-name">Nama singkat</Label>
+            <Input id="acc-name" {...register('name')} placeholder="BCA" />
+            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
           </div>
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Account Type</label>
-            <select {...register('type')} className="input bg-card">
-              {['Bank', 'E-Wallet', 'Cash'].map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="acc-institution">Penerbit</Label>
+            <Input id="acc-institution" {...register('institution')} placeholder="Bank Central Asia" />
+            {errors.institution && <p className="text-xs text-destructive">{errors.institution.message}</p>}
           </div>
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Opening Balance (Rp)</label>
-            <input {...register('initialBalance')} type="number" className="input tabular-nums" />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Indicator Swatch</label>
-            <div className="flex gap-2 flex-wrap">
-              {ACCOUNT_COLORS.map(c => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setValue('color', c)}
-                  style={{ background: c }}
-                  className={`w-7 h-7 rounded-full transition-transform ${selectedColor === c ? 'ring-2 ring-offset-2 ring-foreground scale-110' : ''}`}
-                />
-              ))}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="acc-type">Jenis</Label>
+              <select id="acc-type" {...register('type')} className="input bg-card">
+                {['Bank', 'E-Wallet', 'Tunai'].map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="acc-balance">Saldo awal (Rp)</Label>
+              <Input id="acc-balance" {...register('initialBalance')} type="number" className="num" />
             </div>
           </div>
-          <div className="flex gap-2.5 pt-2">
-            <button type="button" onClick={onClose} className="btn btn-secondary flex-1">Cancel</button>
-            <button type="submit" className="btn btn-primary flex-1">{account ? 'Save Changes' : 'Create Account'}</button>
+
+          <div className="flex gap-2.5 pt-1">
+            <DialogClose asChild>
+              <Button type="button" variant="outline" className="flex-1">Batal</Button>
+            </DialogClose>
+            <Button type="submit" className="flex-1">
+              {account ? 'Simpan perubahan' : 'Tambah rekening'}
+            </Button>
           </div>
         </form>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export default function AccountsPage() {
-  const { state, dispatch, getAccountBalance } = useFinance();
+  const { balances, totalBalance, dispatch } = useFinance();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
 
   const handleDelete = (id: string) => {
-    if (confirm('Delete this account record?')) dispatch({ type: 'DELETE_ACCOUNT', payload: id });
+    if (confirm('Hapus rekening ini?')) dispatch({ type: 'DELETE_ACCOUNT', payload: id });
   };
 
-  const totalBalance = state.accounts.reduce((sum, acc) => sum + getAccountBalance(acc.name), 0);
-
   return (
-    <div className="space-y-6 max-w-[1520px] mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border">
+    <div className="mx-auto max-w-[1360px]">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Accounts</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Total Liquid Balance: <span className="font-semibold text-foreground tabular-nums">{formatCurrency(totalBalance)}</span> across {state.accounts.length} accounts
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Rekening</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Saldo likuid {formatCurrency(totalBalance)} di {balances.length} rekening
           </p>
         </div>
-        <button onClick={() => { setEditing(null); setShowForm(true); }} className="btn btn-primary self-start sm:self-auto">
-          <Plus size={15} /> Add Account
+        <button onClick={() => { setEditing(null); setShowForm(true); }} className="btn btn-primary">
+          <Plus size={15} strokeWidth={1.8} />
+          Tambah rekening
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {state.accounts.map(acc => {
-          const balance = getAccountBalance(acc.name);
-          const txCount = state.transactions.filter(t => t.account === acc.name).length;
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {balances.map((row) => {
+          const acc = row.account;
           return (
-            <div key={acc.id} className="card p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between mb-3">
-                  <div className="w-8 h-8 rounded flex items-center justify-center text-white font-bold text-xs" style={{ background: acc.color }}>
-                    {acc.name.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => { setEditing(acc); setShowForm(true); }}
-                      className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-foreground"
-                      title="Edit"
-                    >
-                      <Pencil size={13} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(acc.id)}
-                      className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-destructive"
-                      title="Delete"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
+            <div key={acc.id} className="panel p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">{acc.name}</p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{acc.institution}</p>
                 </div>
-
-                <p className="text-sm font-semibold text-foreground">{acc.name}</p>
-                <p className="text-[11px] text-muted-foreground mb-3">{acc.type}</p>
-                <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{formatCurrency(balance)}</p>
+                <span className="flex shrink-0 gap-0.5">
+                  <button
+                    onClick={() => { setEditing(acc); setShowForm(true); }}
+                    className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    aria-label={`Ubah ${acc.name}`}
+                  >
+                    <Pencil size={13} strokeWidth={1.6} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(acc.id)}
+                    className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                    aria-label={`Hapus ${acc.name}`}
+                  >
+                    <Trash2 size={13} strokeWidth={1.6} />
+                  </button>
+                </span>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-                <span>Postings</span>
-                <span className="font-medium text-foreground tabular-nums">{txCount} transactions</span>
-              </div>
+              <p className="num mt-3 text-xl font-semibold tracking-tight text-foreground">
+                {formatCurrency(row.balance)}
+              </p>
+
+              <p className="mt-1 text-xs text-muted-foreground">
+                {acc.type} · {formatSigned(row.inflow - row.outflow)} bersih
+              </p>
             </div>
           );
         })}

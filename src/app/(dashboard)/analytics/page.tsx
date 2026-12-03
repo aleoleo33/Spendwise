@@ -2,181 +2,203 @@
 
 import React, { useMemo } from 'react';
 import { useFinance } from '@/context/FinanceContext';
-import { formatCurrency } from '@/lib/constants';
-import {
-  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer
-} from 'recharts';
+import { formatCurrency, formatPercent } from '@/lib/constants';
+import { LineChart, RowBarList } from '@/components/charts/Chart';
+import { monthKey } from '@/lib/ledger';
 
 export default function AnalyticsPage() {
-  const { state } = useFinance();
+  const { state, series, month } = useFinance();
 
-  const monthlyData = useMemo(() => {
-    const now = new Date();
-    const months: Record<string, { label: string; income: number; expenses: number; savings: number }> = {};
-    for (let i = 11; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
-      months[key] = { label: d.toLocaleString('en-US', { month: 'short' }), income: 0, expenses: 0, savings: 0 };
-    }
+  /* ─── Category ranking across the whole ledger ───────────────────────────── */
+  const categoryRows = useMemo(() => {
+    const totals = new Map<string, number>();
     state.transactions.forEach((t) => {
-      const d = new Date(t.date);
-      const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
-      if (months[key]) {
-        if (t.type === 'income') months[key].income += t.amount;
-        else months[key].expenses += t.amount;
-      }
+      if (t.type !== 'expense') return;
+      totals.set(t.category, (totals.get(t.category) ?? 0) + t.amount);
     });
-    return Object.values(months).map((m) => ({
-      ...m,
-      income: Math.round(m.income / 1000),
-      expenses: Math.round(m.expenses / 1000),
-      savings: Math.round((m.income - m.expenses) / 1000),
-      rawIncome: m.income,
-      rawExpenses: m.expenses,
-      rawSavings: m.income - m.expenses,
-    }));
+    return [...totals.entries()]
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value);
   }, [state.transactions]);
 
-  const categoryData = useMemo(() => {
-    const now = new Date();
-    const cats: Record<string, number> = {};
-    state.transactions.filter((t) => {
-      const d = new Date(t.date);
-      return t.type === 'expense' && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    }).forEach((t) => { cats[t.category] = (cats[t.category] || 0) + t.amount; });
-    return Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }));
+  const totalExpense = categoryRows.reduce((s, r) => s + r.value, 0);
+
+  /* ─── This month against the twelve-month average ───────────────────────── */
+  const averages = useMemo(() => {
+    const months = series.length || 1;
+    const avgExpense = series.reduce((s, p) => s + p.expense, 0) / months;
+    const avgIncome = series.reduce((s, p) => s + p.income, 0) / months;
+    const avgNet = series.reduce((s, p) => s + p.net, 0) / months;
+    return { avgExpense, avgIncome, avgNet };
+  }, [series]);
+
+  const cur = series[series.length - 1];
+
+  /* ─── Which day of the month the money goes out ──────────────────────────── */
+  const dayPattern = useMemo(() => {
+    const totals = new Map<number, number>();
+    state.transactions.forEach((t) => {
+      if (t.type !== 'expense') return;
+      const day = Number(t.date.slice(8, 10));
+      totals.set(day, (totals.get(day) ?? 0) + t.amount);
+    });
+    return [...totals.entries()].sort((a, b) => a[0] - b[0]);
   }, [state.transactions]);
 
-  const totalExpense = categoryData.reduce((s, c) => s + c.value, 0);
+  const peakDay = dayPattern.reduce((best, d) => (d[1] > best[1] ? d : best), [0, 0]);
+  const peakTotal = dayPattern.reduce((s, d) => s + d[1], 0);
+
+  const vsAverage = (value: number, avg: number) =>
+    avg > 0 ? ((value - avg) / avg) * 100 : null;
 
   return (
-    <div className="space-y-6 max-w-[1520px] mx-auto">
-      <div className="pb-2 border-b border-border">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Analytics</h1>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Historical ledger trends and cross-category allocations</p>
+    <div className="mx-auto max-w-[1360px]">
+      <div className="mb-5">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Analitik</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {series.length} bulan terakhir · {state.transactions.length} transaksi dihitung
+        </p>
       </div>
 
-      {/* Cash Flow Line Chart */}
-      <div className="card p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+      {/* The main chart, full width */}
+      <section className="panel mb-4 p-5">
+        <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 className="text-sm sm:text-base font-semibold text-foreground">12-Month Performance Curve</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Monthly inflows, outlays and net savings (in thousands Rp)</p>
+            <h2 className="text-base font-semibold text-foreground">Pemasukan, pengeluaran, dan sisa</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Tiga angka tiap bulan, dihitung dari baris yang sama
+            </p>
           </div>
-          <div className="flex items-center gap-4 text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-[#1d5fbf]" />
-              <span className="text-foreground font-medium">Net Savings</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-foreground" />
-              <span className="text-muted-foreground">Inflows</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-muted-foreground" />
-              <span className="text-muted-foreground">Outflows</span>
-            </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <LegendSwatch colour="var(--chart-1)" label="Sisa" />
+            <LegendSwatch colour="var(--chart-2)" label="Pengeluaran" />
+            <LegendSwatch colour="var(--chart-3)" label="Pemasukan" />
           </div>
-        </div>
+        </header>
 
-        <div className="h-[280px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={monthlyData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="2 2" stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}k`} />
-              <Tooltip
-                content={({ active, payload, label }) => {
-                  if (!active || !payload?.length) return null;
-                  const item = payload[0].payload;
-                  return (
-                    <div className="bg-card border border-border p-2.5 rounded text-xs space-y-1">
-                      <p className="font-semibold text-foreground border-b border-border pb-1">{label}</p>
-                      <div className="flex justify-between gap-4">
-                        <span className="text-muted-foreground">Income:</span>
-                        <span className="font-medium text-foreground tabular-nums">{formatCurrency(item.rawIncome)}</span>
-                      </div>
-                      <div className="flex justify-between gap-4">
-                        <span className="text-muted-foreground">Expenses:</span>
-                        <span className="font-medium text-foreground tabular-nums">{formatCurrency(item.rawExpenses)}</span>
-                      </div>
-                      <div className="flex justify-between gap-4 pt-1 border-t border-border/50">
-                        <span className="text-[#1d5fbf] font-medium">Net:</span>
-                        <span className="font-bold text-[#1d5fbf] tabular-nums">{formatCurrency(item.rawSavings)}</span>
-                      </div>
-                    </div>
-                  );
-                }}
+        <LineChart
+          labels={series.map((s) => s.shortLabel)}
+          series={[
+            { name: 'Sisa', values: series.map((s) => s.net), tone: 'hue' },
+            { name: 'Pengeluaran', values: series.map((s) => s.expense), tone: 'muted' },
+            { name: 'Pemasukan', values: series.map((s) => s.income), tone: 'ink' },
+          ]}
+          height={240}
+          format={formatCurrency}
+          tickFormat={(v) => `Rp${Math.round(v / 1_000_000)}jt`}
+        />
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Category ranking */}
+        <section className="panel p-5">
+          <header className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="text-base font-semibold text-foreground">Ke mana uang pergi</h2>
+            <span className="num text-sm text-muted-foreground">{formatCurrency(totalExpense)}</span>
+          </header>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Seluruh pengeluaran yang tercatat, diurutkan dari yang terbesar
+          </p>
+          <RowBarList rows={categoryRows.slice(0, 8)} format={formatCurrency} tone="hue" />
+          <p className="mt-3 text-xs text-muted-foreground">
+            {categoryRows.length} kategori · {state.transactions.filter((t) => t.type === 'expense').length} baris pengeluaran
+          </p>
+        </section>
+
+        {/* The month against the average */}
+        <section className="panel p-5">
+          <header className="mb-3">
+            <h2 className="text-base font-semibold text-foreground">
+              {month.label} dibanding rata-rata 12 bulan
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Dibanding rata-rata {formatCurrency(Math.round(averages.avgExpense))} per bulan
+            </p>
+          </header>
+
+          <table className="w-full text-sm">
+            <caption className="sr-only">Perbandingan bulan ini dengan rata-rata dua belas bulan</caption>
+            <thead>
+              <tr className="border-b border-border">
+                <th scope="col" className="pb-2 text-left font-normal text-muted-foreground">Ukuran</th>
+                <th scope="col" className="pb-2 text-right font-normal text-muted-foreground">Bulan ini</th>
+                <th scope="col" className="pb-2 text-right font-normal text-muted-foreground">Rata-rata</th>
+                <th scope="col" className="pb-2 text-right font-normal text-muted-foreground">Selisih</th>
+              </tr>
+            </thead>
+            <tbody>
+              <CompareRow
+                label="Pemasukan"
+                value={cur?.income ?? 0}
+                average={averages.avgIncome}
+                format={formatCurrency}
+                goodWhen="down"
               />
-              <Line type="monotone" dataKey="income" stroke="var(--foreground)" strokeWidth={1.5} dot={false} name="Inflows" />
-              <Line type="monotone" dataKey="expenses" stroke="var(--muted-foreground)" strokeWidth={1.5} strokeDasharray="4 3" dot={false} name="Outflows" />
-              <Line type="monotone" dataKey="savings" stroke="#1d5fbf" strokeWidth={2.5} dot={{ r: 3, fill: '#1d5fbf' }} name="Net Savings" />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+              <CompareRow
+                label="Pengeluaran"
+                value={cur?.expense ?? 0}
+                average={averages.avgExpense}
+                format={formatCurrency}
+                goodWhen="up"
+              />
+              <CompareRow
+                label="Sisa"
+                value={cur?.net ?? 0}
+                average={averages.avgNet}
+                format={formatCurrency}
+                goodWhen="up"
+              />
+            </tbody>
+          </table>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Bar Chart — Flow Comparison */}
-        <div className="card p-5">
-          <h2 className="text-sm sm:text-base font-semibold text-foreground mb-1">Comparative Monthly Volume</h2>
-          <p className="text-xs text-muted-foreground mb-4">Inflows vs Outflows volume</p>
-          <div className="h-[240px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="2 2" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}k`} />
-                <Tooltip
-                  formatter={(v) => [`Rp ${(v as number).toLocaleString()}K`]}
-                  contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '4px', fontSize: 11 }}
-                />
-                <Bar dataKey="income" fill="var(--foreground)" name="Inflows" radius={[2, 2, 0, 0]} />
-                <Bar dataKey="expenses" fill="var(--muted-foreground)" name="Outflows" radius={[2, 2, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Category Breakdown Table */}
-        <div className="card p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <h2 className="text-sm sm:text-base font-semibold text-foreground">Current Month Allocation</h2>
-              <span className="text-xs font-semibold text-foreground tabular-nums">{formatCurrency(totalExpense)}</span>
-            </div>
-            <p className="text-xs text-muted-foreground mb-3">Ranked expenditure by category</p>
-            <div className="space-y-2.5">
-              {categoryData.slice(0, 6).map((cat, idx) => {
-                const pct = totalExpense > 0 ? Math.round((cat.value / totalExpense) * 100) : 0;
-                return (
-                  <div key={cat.name} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-foreground">{cat.name}</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-muted-foreground tabular-nums">{pct}%</span>
-                        <span className="font-semibold text-foreground tabular-nums">{formatCurrency(cat.value)}</span>
-                      </div>
-                    </div>
-                    <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${idx === 0 ? 'bg-[#1d5fbf]' : 'bg-foreground/70'}`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-border flex justify-between text-xs text-muted-foreground">
-            <span>Categories</span>
-            <span className="font-medium text-foreground">{categoryData.length} records</span>
-          </div>
-        </div>
+          {peakDay[0] > 0 && (
+            <p className="mt-4 border-t border-rule pt-3 text-sm text-muted-foreground">
+              Hari paling banyak keluar adalah tanggal {peakDay[0]} setiap bulan, dengan total{' '}
+              <span className="num text-foreground">{formatCurrency(peakDay[1])}</span> dari{' '}
+              <span className="num">{formatCurrency(peakTotal)}</span> seluruh pengeluaran.
+            </p>
+          )}
+        </section>
       </div>
     </div>
+  );
+}
+
+function CompareRow({
+  label, value, average, format, goodWhen,
+}: {
+  label: string;
+  value: number;
+  average: number;
+  format: (v: number) => string;
+  goodWhen: 'up' | 'down';
+}) {
+  const delta = average > 0 ? ((value - average) / average) * 100 : null;
+  const good = delta === null ? null : goodWhen === 'up' ? delta >= 0 : delta <= 0;
+
+  return (
+    <tr className="border-b border-rule last:border-0">
+      <td className="py-2.5 text-foreground">{label}</td>
+      <td className="num py-2.5 text-right text-foreground">{format(value)}</td>
+      <td className="num py-2.5 text-right text-muted-foreground">{format(Math.round(average))}</td>
+      <td className="num py-2.5 text-right">
+        {delta === null ? (
+          <span className="text-muted-foreground">–</span>
+        ) : (
+          <span className={good ? 'text-success' : 'text-destructive'}>
+            {delta > 0 ? '+' : delta < 0 ? '−' : ''}{formatPercent(Math.abs(delta))}
+          </span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function LegendSwatch({ colour, label }: { colour: string; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <span className="h-0.5 w-3.5 rounded-full" style={{ background: colour }} />
+      {label}
+    </span>
   );
 }

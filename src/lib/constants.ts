@@ -1,105 +1,109 @@
-import type { IncomeCategory, ExpenseCategory, PaymentMethod, BillingCycle } from '@/types';
+import type {
+  IncomeCategory, ExpenseCategory, PaymentMethod, BillingCycle,
+} from '@/types';
 
 export const INCOME_CATEGORIES: IncomeCategory[] = [
-  'Salary',
+  'Gaji',
   'Freelance',
-  'Investment',
+  'Dividen',
   'Bonus',
 ];
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
-  'Food & Drinks',
-  'Transportation',
-  'Shopping',
-  'Bills',
-  'Entertainment',
-  'Health',
-  'Education',
+  'Makan & Minum',
+  'Transportasi',
+  'Belanja',
+  'Tagihan',
+  'Hiburan',
+  'Kesehatan',
+  'Pendidikan',
   'Travel',
-  'Other',
+  'Lainnya',
 ];
 
 export const PAYMENT_METHODS: PaymentMethod[] = [
-  'Cash',
+  'Tunai',
   'Debit Card',
   'Credit Card',
   'QRIS',
-  'Bank Transfer',
+  'Transfer Bank',
   'E-Wallet',
 ];
 
-export const BILLING_CYCLES: BillingCycle[] = ['Monthly', 'Quarterly', 'Yearly'];
+export const BILLING_CYCLES: BillingCycle[] = ['Bulanan', 'Triwulan', 'Tahunan'];
 
-/* Restrained palette: achromatic baseline with one hue (#1d5fbf) and natural earth/financial tones */
-export const CATEGORY_COLORS: Record<string, string> = {
-  'Salary': '#1d5fbf',
-  'Freelance': '#0284c7',
-  'Investment': '#1b7a42',
-  'Bonus': '#b45309',
-  'Food & Drinks': '#b91c1c',
-  'Transportation': '#1d5fbf',
-  'Shopping': '#92400e',
-  'Bills': '#475569',
-  'Entertainment': '#0f766e',
-  'Health': '#059669',
-  'Education': '#334155',
-  'Travel': '#0891b2',
-  'Other': '#64748b',
-};
-
-export const ACCOUNT_COLORS = [
-  '#0f1013',
-  '#1d5fbf',
-  '#1b7a42',
-  '#b45309',
-  '#0f766e',
-  '#475569',
-  '#0891b2',
-  '#64748b',
-];
-
-export const CHART_COLORS = [
-  '#1d5fbf',
-  '#0f1013',
-  '#64748b',
-  '#1b7a42',
-  '#b45309',
-  '#0f766e',
-  '#b91c1c',
-];
-
-export const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
-
-export const formatDate = (dateStr: string): string => {
-  return new Date(dateStr).toLocaleDateString('id-ID', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-};
-
-export const formatShortDate = (dateStr: string): string => {
-  return new Date(dateStr).toLocaleDateString('id-ID', {
-    month: 'short',
-    day: 'numeric',
-  });
-};
+/**
+ * The achromatic-ledger palette: one ground, one ink, one accent (#1d5fbf).
+ * The accent is reserved for the screen's main data element and the primary
+ * action. Nothing else in the chrome carries colour.
+ */
+export const ACCENT = '#1d5fbf';
+export const INK = '#0a0a0c';
 
 export const NAV_ITEMS = [
-  { label: 'Overview', href: '/', icon: 'LayoutDashboard' },
-  { label: 'Transactions', href: '/transactions', icon: 'ArrowLeftRight' },
-  { label: 'Analytics', href: '/analytics', icon: 'BarChart3' },
-  { label: 'Accounts', href: '/accounts', icon: 'Wallet' },
-  { label: 'Budgets', href: '/budgets', icon: 'PieChart' },
-  { label: 'Goals', href: '/goals', icon: 'Target' },
-  { label: 'Subscriptions', href: '/subscriptions', icon: 'CreditCard' },
-  { label: 'Calendar', href: '/calendar', icon: 'Calendar' },
-  { label: 'Settings', href: '/settings', icon: 'Settings' },
+  { label: 'Ringkasan', href: '/', icon: 'LayoutDashboard', group: 'uang' },
+  { label: 'Transaksi', href: '/transactions', icon: 'ArrowLeftRight', group: 'uang' },
+  { label: 'Analitik', href: '/analytics', icon: 'BarChart3', group: 'uang' },
+  { label: 'Anggaran', href: '/budgets', icon: 'PieChart', group: 'rencana' },
+  { label: 'Target', href: '/goals', icon: 'Target', group: 'rencana' },
+  { label: 'Tagihan', href: '/calendar', icon: 'Calendar', group: 'rencana' },
+  { label: 'Langganan', href: '/subscriptions', icon: 'CreditCard', group: 'rencana' },
+  { label: 'Rekening', href: '/accounts', icon: 'Wallet', group: 'akun' },
+  { label: 'Pengaturan', href: '/settings', icon: 'Settings', group: 'akun' },
 ] as const;
+
+export const NAV_GROUPS: { id: string; label: string }[] = [
+  { id: 'uang', label: 'Uang' },
+  { id: 'rencana', label: 'Rencana' },
+  { id: 'akun', label: 'Akun' },
+];
+
+/* ─── Formatting ───────────────────────────────────────────────────────────────
+   Indonesian rupiah with a thousands separator and no decimals: Rp1.250.000.
+   Every figure on the screen goes through one of these, so two places that
+   show the same number show it the same way.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+const rp = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+/** Rp1.250.000 */
+export const formatCurrency = (amount: number): string => rp.format(amount);
+
+/** Rp1.250.000, with a sign on every change. */
+export const formatSigned = (amount: number): string =>
+  `${amount > 0 ? '+' : amount < 0 ? '−' : ''}${rp.format(Math.abs(amount))}`;
+
+/** Compact, for axis ticks: Rp1,2jt / Rp850rb */
+export const formatCompact = (amount: number): string => {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? '−' : '';
+  if (abs >= 1_000_000_000) return `${sign}Rp${(abs / 1_000_000_000).toFixed(1).replace('.', ',')}M`;
+  if (abs >= 1_000_000) return `${sign}Rp${(abs / 1_000_000).toFixed(1).replace('.', ',')}jt`;
+  if (abs >= 1_000) return `${sign}Rp${Math.round(abs / 1_000)}rb`;
+  return `${sign}Rp${abs}`;
+};
+
+/** 15 Nov 2026 */
+export const formatDate = (dateStr: string): string =>
+  new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** 15 Nov */
+export const formatShortDate = (dateStr: string): string =>
+  new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+/** Nov 2026 */
+export const formatMonth = (dateStr: string): string =>
+  new Date(dateStr).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+
+/** Nov */
+export const formatMonthShort = (dateStr: string): string =>
+  new Date(dateStr).toLocaleDateString('id-ID', { month: 'short' });
+
+/** A percentage with one decimal, no sign. */
+export const formatPercent = (value: number): string =>
+  `${value.toFixed(1).replace('.', ',')}%`;

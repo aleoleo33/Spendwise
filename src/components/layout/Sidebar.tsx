@@ -4,31 +4,15 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard,
-  BarChart3,
-  ArrowLeftRight,
-  Wallet,
-  PieChart,
-  Target,
-  CreditCard,
-  Calendar,
-  Settings,
-  ChevronLeft,
-  X
+  LayoutDashboard, BarChart3, ArrowLeftRight, PieChart, Target,
+  Calendar, CreditCard, Wallet, Settings, ChevronDown, X,
 } from 'lucide-react';
 import { useFinance } from '@/context/FinanceContext';
-import { NAV_ITEMS } from '@/lib/constants';
+import { NAV_ITEMS, NAV_GROUPS } from '@/lib/constants';
 
 const ICON_MAP: Record<string, React.ElementType> = {
-  LayoutDashboard,
-  BarChart3,
-  ArrowLeftRight,
-  Wallet,
-  PieChart,
-  Target,
-  CreditCard,
-  Calendar,
-  Settings,
+  LayoutDashboard, BarChart3, ArrowLeftRight, PieChart, Target,
+  Calendar, CreditCard, Wallet, Settings,
 };
 
 interface SidebarProps {
@@ -36,113 +20,135 @@ interface SidebarProps {
   onMobileClose?: () => void;
 }
 
+/** The mark: a ledger rule with a heavier one, drawn for this product. */
+function SpendWiseMark({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
+      <rect x="3.25" y="2.75" width="17.5" height="18.5" rx="2.5" fill="none" stroke="var(--foreground)" strokeWidth="1.6" />
+      <path d="M7.25 8h9.5" stroke="var(--foreground)" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M7.25 12h6" stroke="var(--chart-1)" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M7.25 16h9.5" stroke="var(--foreground)" strokeWidth="1.6" strokeLinecap="round" opacity="0.45" />
+    </svg>
+  );
+}
+
 export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
-  const { state, dispatch } = useFinance();
-  const { sidebarCollapsed } = state.preferences;
+  const { state } = useFinance();
 
-  const toggleSidebar = () => {
-    dispatch({
-      type: 'UPDATE_PREFERENCES',
-      payload: { sidebarCollapsed: !sidebarCollapsed },
-    });
-  };
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname.startsWith(href);
+
+  const nav = (
+    <>
+      {/* Product and scope */}
+      <div className="flex items-center gap-2.5 px-3 pb-3 pt-4">
+        <SpendWiseMark />
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-sm font-semibold tracking-tight text-foreground">SpendWise</p>
+          <p className="truncate text-xs text-muted-foreground">Rian Pratama</p>
+        </div>
+        <button
+          onClick={onMobileClose}
+          className="ml-auto rounded p-1 text-muted-foreground hover:text-foreground lg:hidden"
+          aria-label="Tutup menu"
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      {/* Workspace switcher */}
+      <button
+        className="mx-2 mb-4 flex items-center gap-2 rounded-md border border-sidebar-border bg-card px-2.5 py-2 text-left transition-colors hover:bg-sidebar-hover"
+        aria-label="Ganti ruang kerja"
+      >
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--chart-1)] text-[11px] font-semibold text-white">
+          RP
+        </span>
+        <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+          Pribadi · Jakarta
+        </span>
+        <ChevronDown size={14} className="shrink-0 text-muted-foreground" />
+      </button>
+
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto px-2 pb-2">
+        {NAV_GROUPS.map((group, gi) => (
+          <div key={group.id}>
+            {gi > 0 && <div className="h-4" />}
+            <p className="px-2.5 pb-1.5 text-xs text-muted-foreground">{group.label}</p>
+            <ul className="flex flex-col gap-0.5">
+              {NAV_ITEMS.filter((item) => item.group === group.id).map((item) => {
+                const Icon = ICON_MAP[item.icon];
+                const active = isActive(item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => onMobileClose?.()}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                        active
+                          ? 'bg-sidebar-active font-medium text-foreground'
+                          : 'text-muted-foreground hover:bg-sidebar-hover hover:text-foreground'
+                      }`}
+                    >
+                      <Icon size={16} strokeWidth={1.5} className="shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      {/* Utilities and the user row */}
+      <div className="border-t border-sidebar-border px-2 py-3">
+        <Link
+          href="/settings"
+          onClick={() => onMobileClose?.()}
+          aria-current={isActive('/settings') ? 'page' : undefined}
+          className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+            isActive('/settings')
+              ? 'bg-sidebar-active font-medium text-foreground'
+              : 'text-muted-foreground hover:bg-sidebar-hover hover:text-foreground'
+          }`}
+        >
+          <Settings size={16} strokeWidth={1.5} className="shrink-0" />
+          <span className="truncate">Pengaturan</span>
+        </Link>
+        <div className="mt-2 flex items-center gap-2.5 px-2.5">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-foreground">
+            RP
+          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-xs font-medium text-foreground">Rian Pratama</p>
+            <p className="truncate text-xs text-muted-foreground">{state.preferences.currency}</p>
+          </div>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
           onClick={onMobileClose}
           aria-hidden="true"
         />
       )}
 
+      {/* On a phone the sidebar is a full-screen sheet; on a desktop it is a column. */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 bg-sidebar-bg border-r border-sidebar-border z-40 flex flex-col transition-[width,transform] duration-200 ease-in-out ${
-          /* Mobile drawer state */
-          mobileOpen ? 'translate-x-0 w-[240px]' : '-translate-x-full lg:translate-x-0'
-        } ${
-          /* Desktop collapsed state */
-          sidebarCollapsed ? 'lg:w-[64px]' : 'lg:w-[240px]'
+        className={`fixed inset-y-0 left-0 z-40 w-[264px] flex-col border-r border-sidebar-border bg-sidebar-bg transition-transform duration-200 ease-out lg:translate-x-0 ${
+          mobileOpen ? 'flex translate-x-0' : 'hidden -translate-x-full lg:flex'
         }`}
       >
-        {/* Brand Header */}
-        <div className="h-14 flex items-center justify-between px-4 border-b border-sidebar-border shrink-0">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            {/* Crisp Geometric Mark */}
-            <div className="w-7 h-7 rounded-sm bg-foreground text-background flex items-center justify-center font-bold text-xs tracking-tighter shrink-0 select-none">
-              SW
-            </div>
-            {(!sidebarCollapsed || mobileOpen) && (
-              <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-sm font-semibold text-foreground tracking-tight truncate">SpendWise</span>
-                <span className="text-[10px] text-muted-foreground truncate">Personal Vault</span>
-              </div>
-            )}
-          </div>
-
-          {/* Desktop Collapse Toggle */}
-          <button
-            onClick={toggleSidebar}
-            className="hidden lg:flex p-1.5 rounded hover:bg-sidebar-hover text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Toggle Sidebar"
-          >
-            <ChevronLeft size={16} className={`transition-transform duration-200 ${sidebarCollapsed ? 'rotate-180' : ''}`} />
-          </button>
-
-          {/* Mobile Close Button */}
-          {mobileOpen && (
-            <button
-              onClick={onMobileClose}
-              className="lg:hidden p-1.5 rounded hover:bg-sidebar-hover text-muted-foreground"
-              aria-label="Close menu"
-            >
-              <X size={18} />
-            </button>
-          )}
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
-          {NAV_ITEMS.map((item) => {
-            const Icon = ICON_MAP[item.icon];
-            const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => onMobileClose?.()}
-                className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium transition-colors ${
-                  isActive
-                    ? 'bg-sidebar-active text-foreground font-semibold'
-                    : 'text-muted-foreground hover:bg-sidebar-hover hover:text-foreground'
-                } ${sidebarCollapsed && !mobileOpen ? 'justify-center px-0' : ''}`}
-                title={sidebarCollapsed ? item.label : undefined}
-              >
-                <Icon size={16} className={isActive ? 'text-foreground' : 'text-muted-foreground'} />
-                {(!sidebarCollapsed || mobileOpen) && <span className="truncate">{item.label}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* User Profile */}
-        <div className="p-3 border-t border-sidebar-border shrink-0">
-          <div className={`flex items-center gap-2.5 ${sidebarCollapsed && !mobileOpen ? 'justify-center' : ''}`}>
-            <div className="w-8 h-8 rounded-full bg-secondary text-foreground text-xs font-semibold flex items-center justify-center shrink-0 border border-border">
-              RP
-            </div>
-            {(!sidebarCollapsed || mobileOpen) && (
-              <div className="overflow-hidden min-w-0">
-                <p className="text-xs font-medium text-foreground truncate">Rian Pratama</p>
-                <p className="text-[11px] text-muted-foreground truncate">rian.pratama@spendwise.id</p>
-              </div>
-            )}
-          </div>
-        </div>
+        {nav}
       </aside>
     </>
   );

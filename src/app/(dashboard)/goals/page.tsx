@@ -1,232 +1,282 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useFinance } from '@/context/FinanceContext';
-import { formatCurrency } from '@/lib/constants';
-import {
-  Plus, Pencil, Trash2, X,
-  Laptop, Shield, Plane, Smartphone, Home, Car,
-  Briefcase, GraduationCap, Gem, Gamepad2, Wallet, Target
-} from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useFinance } from '@/context/FinanceContext';
+import { formatCurrency, formatDate } from '@/lib/constants';
+import { PlanTrack } from '@/components/charts/Chart';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogClose,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { SavingsGoal } from '@/types';
 
-const ICON_REGISTRY: Record<string, React.ElementType> = {
-  laptop: Laptop,
-  shield: Shield,
-  plane: Plane,
-  smartphone: Smartphone,
-  home: Home,
-  car: Car,
-  briefcase: Briefcase,
-  'graduation-cap': GraduationCap,
-  gem: Gem,
-  gamepad: Gamepad2,
-  wallet: Wallet,
-  target: Target,
-};
-
-const AVAILABLE_ICONS = [
-  'laptop', 'shield', 'plane', 'smartphone',
-  'home', 'car', 'briefcase', 'graduation-cap',
-  'gem', 'gamepad', 'wallet', 'target'
-];
-
-function renderGoalIcon(iconName: string) {
-  const Icon = ICON_REGISTRY[iconName] || Target;
-  return <Icon size={20} className="text-foreground" />;
-}
-
 const schema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  targetAmount: z.preprocess((v) => Number(v), z.number().positive()),
-  currentAmount: z.preprocess((v) => Number(v), z.number().min(0)),
-  deadline: z.string().min(1, 'Deadline is required'),
-  icon: z.string().min(1),
+  name: z.string().min(1, 'Nama target wajib diisi'),
+  targetAmount: z.preprocess((v) => Number(v), z.number().positive('Target harus lebih dari nol')),
+  currentAmount: z.preprocess((v) => Number(v), z.number().min(0, 'Setoran tidak boleh negatif')),
+  monthlyContribution: z.preprocess(
+    (v) => Number(v),
+    z.number().min(0, 'Setoran bulanan tidak boleh negatif'),
+  ),
+  deadline: z.string().min(1, 'Tanggal tenggat wajib diisi'),
 });
 type FormData = z.infer<typeof schema>;
 
-function generateId() { return Math.random().toString(36).substring(2, 11); }
+function generateId() {
+  return Math.random().toString(36).substring(2, 11);
+}
 
 function GoalForm({ goal, onClose }: { goal?: SavingsGoal | null; onClose: () => void }) {
   const { dispatch } = useFinance();
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormData>({
+  const isEditing = !!goal;
+
+  const {
+    register, handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
     defaultValues: {
       name: goal?.name ?? '',
       targetAmount: goal?.targetAmount ?? 0,
       currentAmount: goal?.currentAmount ?? 0,
-      deadline: goal?.deadline?.split('T')[0] ?? '',
-      icon: goal?.icon ?? 'target',
+      monthlyContribution: goal?.monthlyContribution ?? 0,
+      deadline: goal?.deadline ? goal.deadline.split('T')[0] : '',
     },
   });
-  const selectedIcon = watch('icon');
 
   const onSubmit = (data: FormData) => {
-    const g: SavingsGoal = { id: goal?.id ?? generateId(), ...data };
+    const g: SavingsGoal = {
+      id: goal?.id ?? generateId(),
+      name: data.name,
+      targetAmount: data.targetAmount,
+      currentAmount: data.currentAmount,
+      monthlyContribution: data.monthlyContribution,
+      deadline: new Date(data.deadline).toISOString(),
+    };
     dispatch({ type: goal ? 'UPDATE_GOAL' : 'ADD_GOAL', payload: g });
     onClose();
   };
 
   return (
-    <>
-      <div className="overlay" onClick={onClose} />
-      <div className="modal p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-foreground">{goal ? 'Edit Savings Goal' : 'New Savings Goal'}</h2>
-          <button onClick={onClose} className="p-1.5 rounded hover:bg-secondary text-muted-foreground"><X size={18} /></button>
-        </div>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Category Marker</label>
-            <div className="flex gap-2 flex-wrap">
-              {AVAILABLE_ICONS.map((ico) => {
-                const IconComponent = ICON_REGISTRY[ico];
-                const isSelected = selectedIcon === ico;
-                return (
-                  <button
-                    key={ico}
-                    type="button"
-                    onClick={() => setValue('icon', ico)}
-                    className={`w-9 h-9 rounded flex items-center justify-center border transition-colors ${
-                      isSelected
-                        ? 'border-primary bg-secondary text-foreground'
-                        : 'border-border text-muted-foreground hover:bg-secondary hover:text-foreground'
-                    }`}
-                  >
-                    <IconComponent size={16} />
-                  </button>
-                );
-              })}
-            </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>{isEditing ? 'Ubah target' : 'Tambah target'}</DialogTitle>
+          <DialogDescription>
+            {isEditing
+              ? 'Ubah nominal target, setoran bulanan, atau tenggatnya.'
+              : 'Satu target tersimpan. Isi jumlahnya, setoran bulanan, dan tenggatnya.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="goal-name">Nama target</Label>
+            <Input id="goal-name" {...register('name')} placeholder="Dana darurat" />
+            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
           </div>
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Goal Description</label>
-            <input {...register('name')} className="input" placeholder="e.g. MacBook Pro, Emergency Reserve" />
-            {errors.name && <p className="text-xs text-destructive mt-1">Required</p>}
-          </div>
+
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Target (Rp)</label>
-              <input {...register('targetAmount')} type="number" className="input tabular-nums" />
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="goal-target">Target (Rp)</Label>
+              <Input
+                id="goal-target"
+                {...register('targetAmount')}
+                type="number"
+                className="num"
+                placeholder="60000000"
+              />
+              {errors.targetAmount && (
+                <p className="text-xs text-destructive">{errors.targetAmount.message}</p>
+              )}
             </div>
-            <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Currently Saved (Rp)</label>
-              <input {...register('currentAmount')} type="number" className="input tabular-nums" />
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="goal-current">Tersimpan (Rp)</Label>
+              <Input
+                id="goal-current"
+                {...register('currentAmount')}
+                type="number"
+                className="num"
+                placeholder="0"
+              />
+              {errors.currentAmount && (
+                <p className="text-xs text-destructive">{errors.currentAmount.message}</p>
+              )}
             </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Target Date</label>
-            <input {...register('deadline')} type="date" className="input" />
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="goal-monthly">Setoran bulanan (Rp)</Label>
+            <Input
+              id="goal-monthly"
+              {...register('monthlyContribution')}
+              type="number"
+              className="num"
+              placeholder="2500000"
+            />
+            {errors.monthlyContribution && (
+              <p className="text-xs text-destructive">{errors.monthlyContribution.message}</p>
+            )}
           </div>
-          <div className="flex gap-2.5 pt-2">
-            <button type="button" onClick={onClose} className="btn btn-secondary flex-1">Cancel</button>
-            <button type="submit" className="btn btn-primary flex-1">{goal ? 'Save Changes' : 'Create Goal'}</button>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="goal-deadline">Tenggat</Label>
+            <Input id="goal-deadline" {...register('deadline')} type="date" />
+            {errors.deadline && <p className="text-xs text-destructive">{errors.deadline.message}</p>}
+          </div>
+
+          <div className="flex gap-2.5 pt-1">
+            <DialogClose asChild>
+              <Button type="button" variant="outline" className="flex-1">Batal</Button>
+            </DialogClose>
+            <Button type="submit" disabled={isSubmitting} className="flex-1">
+              {isEditing ? 'Simpan perubahan' : 'Tambah target'}
+            </Button>
           </div>
         </form>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export default function GoalsPage() {
-  const { state, dispatch } = useFinance();
+  const { goals, dispatch } = useFinance();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<SavingsGoal | null>(null);
 
-  const handleDelete = (id: string) => {
-    if (confirm('Delete this goal record?')) dispatch({ type: 'DELETE_GOAL', payload: id });
+  const openAdd = () => { setEditing(null); setShowForm(true); };
+  const openEdit = (goal: SavingsGoal) => { setEditing(goal); setShowForm(true); };
+  const closeForm = () => { setShowForm(false); setEditing(null); };
+
+  const totalSaved = goals.reduce((s, g) => s + g.currentAmount, 0);
+  const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
+
+  const handleDelete = (id: string, name: string) => {
+    if (confirm(`Hapus target "${name}"?`)) dispatch({ type: 'DELETE_GOAL', payload: id });
   };
 
   return (
-    <div className="space-y-6 max-w-[1520px] mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Savings Goals</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Fund reserves and planned capital purchases</p>
+    <div className="mx-auto max-w-[1360px]">
+      {/* ── Title row ──────────────────────────────────────────────────────── */}
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Target tersimpan</h1>
+          <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">
+            Total tersimpan{' '}
+            <span className="num text-foreground">{formatCurrency(totalSaved)}</span> dari{' '}
+            <span className="num text-foreground">{formatCurrency(totalTarget)}</span> · {goals.length} target
+          </p>
         </div>
-        <button onClick={() => { setEditing(null); setShowForm(true); }} className="btn btn-primary self-start sm:self-auto">
-          <Plus size={15} /> Add Goal
+        <button onClick={openAdd} className="btn btn-primary shrink-0">
+          <Plus size={15} strokeWidth={1.8} />
+          Tambah target
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {state.goals.map((goal) => {
-          const pct = Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100));
-          const remaining = goal.targetAmount - goal.currentAmount;
-          const daysLeft = Math.ceil((new Date(goal.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-
-          return (
-            <div key={goal.id} className="card p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between mb-3">
-                  <div className="w-9 h-9 rounded bg-secondary flex items-center justify-center border border-border">
-                    {renderGoalIcon(goal.icon)}
-                  </div>
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => { setEditing(goal); setShowForm(true); }}
-                      className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-foreground"
-                      title="Edit"
-                    >
-                      <Pencil size={13} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(goal.id)}
-                      className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-destructive"
-                      title="Delete"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
+      {/* ── One card per target ───────────────────────────────────────────── */}
+      {goals.length === 0 ? (
+        <section className="panel p-5">
+          <h2 className="text-base font-semibold text-foreground">Belum ada target</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tambahkan target tersimpan pertama untuk melihat progresnya di sini.
+          </p>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {goals.map((g) => (
+            <section key={g.id} className="panel p-5">
+              <header className="mb-4 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-foreground">{g.name}</h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Tenggat {formatDate(g.deadline)} · {g.monthsLeft} bulan lagi
+                  </p>
                 </div>
-
-                <h2 className="text-sm font-semibold text-foreground mb-3">{goal.name}</h2>
-
-                {/* Progress bar instead of complex rotated svg ring */}
-                <div className="space-y-1.5 mb-4">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-muted-foreground">Allocation</span>
-                    <span className="font-semibold text-foreground tabular-nums">{pct}%</span>
-                  </div>
-                  <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#1d5fbf] rounded-full"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
+                <div className="flex shrink-0 gap-1">
+                  <button
+                    onClick={() => openEdit(g)}
+                    className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    title={`Ubah ${g.name}`}
+                    aria-label={`Ubah ${g.name}`}
+                  >
+                    <Pencil size={14} strokeWidth={1.8} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(g.id, g.name)}
+                    className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                    title={`Hapus ${g.name}`}
+                    aria-label={`Hapus ${g.name}`}
+                  >
+                    <Trash2 size={14} strokeWidth={1.8} />
+                  </button>
                 </div>
+              </header>
 
-                <div className="space-y-2 text-xs border-t border-border pt-3">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Accumulated</span>
-                    <span className="font-medium text-foreground tabular-nums">{formatCurrency(goal.currentAmount)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Target Capital</span>
-                    <span className="font-medium text-foreground tabular-nums">{formatCurrency(goal.targetAmount)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Balance Required</span>
-                    <span className="font-medium text-foreground tabular-nums">{formatCurrency(remaining)}</span>
-                  </div>
-                </div>
+              <p className="num text-[28px] font-semibold leading-tight tracking-tight text-foreground">
+                {formatCurrency(g.currentAmount)}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                dari target <span className="num text-foreground">{formatCurrency(g.targetAmount)}</span>
+              </p>
+
+              <div className="mt-4">
+                <PlanTrack
+                  spent={g.currentAmount}
+                  limit={g.targetAmount}
+                  format={formatCurrency}
+                />
               </div>
 
-              <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-[11px]">
-                <span className="text-muted-foreground">Maturity Date</span>
-                <span className={`font-medium tabular-nums ${daysLeft < 30 ? 'text-destructive' : 'text-muted-foreground'}`}>
-                  {daysLeft > 0 ? `${daysLeft} days remaining` : 'Matured'}
+              <dl className="mt-4 grid grid-cols-3 gap-3">
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">Sisa</dt>
+                  <dd className="num mt-0.5 text-sm text-foreground">{formatCurrency(g.remaining)}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">Setoran bulanan</dt>
+                  <dd className="num mt-0.5 text-sm text-foreground">
+                    {formatCurrency(g.monthlyContribution)}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">Perlu per bulan</dt>
+                  <dd className="num mt-0.5 text-sm text-foreground">
+                    {formatCurrency(g.monthlyNeeded)}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="mt-3 text-xs">
+                <span className={g.onTrack ? 'text-muted-foreground' : 'text-destructive'}>
+                  {g.onTrack ? 'Sesuai jalur' : 'Tertinggal dari jalur'}
                 </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                <span className="text-muted-foreground">
+                  {g.monthsLeft > 0
+                    ? ' · butuh '
+                    : ' · tenggat sudah tercapai atau lewat, sisa '}
+                </span>
+                {g.monthsLeft > 0 && (
+                  <>
+                    <span className="num text-foreground">{formatCurrency(g.monthlyNeeded)}</span>
+                    <span className="text-muted-foreground"> per bulan menuju tenggat</span>
+                  </>
+                )}
+                {g.monthsLeft <= 0 && (
+                  <span className="num text-foreground">{formatCurrency(g.remaining)}</span>
+                )}
+              </p>
+            </section>
+          ))}
+        </div>
+      )}
 
-      {showForm && <GoalForm goal={editing} onClose={() => setShowForm(false)} />}
+      {showForm && <GoalForm goal={editing} onClose={closeForm} />}
     </div>
   );
 }

@@ -1,51 +1,56 @@
-export type TransactionType = 'income' | 'expense';
+export type TransactionType = 'income' | 'expense' | 'transfer';
 
-export type IncomeCategory = 'Salary' | 'Freelance' | 'Investment' | 'Bonus';
+export type IncomeCategory = 'Gaji' | 'Freelance' | 'Dividen' | 'Bonus';
 
 export type ExpenseCategory =
-  | 'Food & Drinks'
-  | 'Transportation'
-  | 'Shopping'
-  | 'Bills'
-  | 'Entertainment'
-  | 'Health'
-  | 'Education'
+  | 'Makan & Minum'
+  | 'Transportasi'
+  | 'Belanja'
+  | 'Tagihan'
+  | 'Hiburan'
+  | 'Kesehatan'
+  | 'Pendidikan'
   | 'Travel'
-  | 'Other';
+  | 'Lainnya';
 
 export type Category = IncomeCategory | ExpenseCategory;
 
 export type PaymentMethod =
-  | 'Cash'
+  | 'Tunai'
   | 'Debit Card'
   | 'Credit Card'
   | 'QRIS'
-  | 'Bank Transfer'
+  | 'Transfer Bank'
   | 'E-Wallet';
 
-export type BillingCycle = 'Monthly' | 'Quarterly' | 'Yearly';
+export type BillingCycle = 'Bulanan' | 'Triwulan' | 'Tahunan';
 
-export type AccountType = 'Bank' | 'E-Wallet' | 'Cash';
+export type AccountType = 'Bank' | 'E-Wallet' | 'Tunai';
 
 export interface Transaction {
   id: string;
   type: TransactionType;
   amount: number;
-  category: Category;
+  category: Category | string;
   description: string;
   account: string;
+  accountId?: string | null;
+  destinationAccountId?: string | null;
+  destinationAccount?: string | null;
   paymentMethod: PaymentMethod;
   date: string; // ISO date string
   notes: string;
-  status: 'completed' | 'pending';
+  status: 'settled' | 'pending';
+  receiptUrl?: string | null;
 }
 
 export interface Account {
   id: string;
   name: string;
   type: AccountType;
+  institution: string;
   initialBalance: number;
-  color: string;
+  currentBalance?: number;
 }
 
 export interface Budget {
@@ -61,7 +66,7 @@ export interface SavingsGoal {
   targetAmount: number;
   currentAmount: number;
   deadline: string; // ISO date string
-  icon: string;
+  monthlyContribution: number;
 }
 
 export interface Subscription {
@@ -71,6 +76,17 @@ export interface Subscription {
   billingCycle: BillingCycle;
   nextBillingDate: string; // ISO date string
   category: string;
+}
+
+/** A standing commitment that is not a subscription: rent, utilities, insurance, a loan instalment. */
+export interface RecurringBill {
+  id: string;
+  name: string;
+  amount: number;
+  dueDay: number; // day of month
+  category: ExpenseCategory;
+  payee: string;
+  autopay: boolean;
 }
 
 export interface UserPreferences {
@@ -86,5 +102,6 @@ export interface FinanceState {
   budgets: Budget[];
   goals: SavingsGoal[];
   subscriptions: Subscription[];
+  bills: RecurringBill[];
   preferences: UserPreferences;
 }

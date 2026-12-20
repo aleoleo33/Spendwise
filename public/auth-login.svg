@@ -41,12 +41,12 @@
     <path fill="#ffffff" d="M 331.5 19 L 451.5 20 L 455.5 19 L 596.5 21 L 616.5 20 L 744.5 21 L 752 25.5 L 753 32.5 L 749 76.5 L 732 127.5 Q 715.8 165.3 687.5 191 Q 662.3 216.3 630.5 235 L 589.5 253 L 571.5 255 L 556.5 259 L 533.5 261 L 448.5 261 L 437.5 260 L 311.5 261 L 254.5 260 L 208.5 268 L 187.5 274 L 138.5 299 L 114 317.5 Q 93.2 337.2 80 364.5 L 71 395.5 L 70 417.5 L 74 445.5 L 71.5 446 L 65 440.5 Q 41.1 410.9 29 369.5 L 20 321.5 L 20 272.5 L 29 218.5 L 44 175.5 L 71 129.5 L 101.5 94 Q 141 55 198.5 34 L 220.5 27 Q 238.8 26.3 252.5 21 L 331.5 19 Z "/>
     <path fill="#ffffff" d="M 704 388 Q 712.9 388.2 716 395.5 L 734 427.5 L 749 467.5 L 756 517.5 L 756 567.5 L 746 622.5 L 732 660.5 Q 710.4 702.9 677.5 734 Q 658.9 753.4 635.5 768 Q 605.7 785.2 570.5 797 L 535.5 805 L 517.5 807 L 418.5 809 L 337.5 808 L 320.5 809 L 76.5 808 L 73.5 809 L 32.5 808 L 26 803.5 L 25 792.5 L 29 760.5 L 36 729.5 L 52 691.5 Q 75.1 649.6 108.5 618 Q 142.7 587.2 192.5 572 L 231.5 563 L 301.5 562 L 394.5 564 L 420.5 563 L 561.5 564 Q 627.3 552.8 667 515.5 L 686 492.5 L 702 455.5 Q 706.9 437.4 705 412.5 L 703 391.5 L 704 388 Z "/>
   </g>
-  <text x="186" y="224" font-family="'Plus Jakarta Sans','Inter',sans-serif" font-size="56" font-weight="700" letter-spacing="-0.5" fill="#ffffff">Spendwise</text>
+  <text x="188" y="218" font-family="'Plus Jakarta Sans','Segoe UI',Arial,sans-serif" font-size="56" font-weight="700" fill="#ffffff">Spendwise</text>
 
-  <g font-family="'Plus Jakarta Sans','Inter',sans-serif" fill="#ffffff">
-    <text x="90" y="700" font-size="94" font-weight="800" letter-spacing="-2">Welcome back</text>
-    <text x="90" y="808" font-size="94" font-weight="800" letter-spacing="-2">to Spendwise</text>
-    <text x="92" y="886" font-size="38" font-weight="500" opacity="0.97">Pick up where you left off.</text>
-    <text x="92" y="936" font-size="38" font-weight="500" opacity="0.97">Track, save, and grow.</text>
+  <g font-family="'Plus Jakarta Sans','Segoe UI',Arial,sans-serif" fill="#ffffff">
+    <text x="90" y="692" font-size="88" font-weight="800" letter-spacing="-1">Welcome back</text>
+    <text x="90" y="796" font-size="88" font-weight="800" letter-spacing="-1">to Spendwise</text>
+    <text x="92" y="878" font-size="36" font-weight="500" opacity="0.97">Pick up where you left off.</text>
+    <text x="92" y="928" font-size="36" font-weight="500" opacity="0.97">Track, save, and grow.</text>
   </g>
 </svg>

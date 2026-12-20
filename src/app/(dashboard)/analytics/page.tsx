@@ -99,7 +99,11 @@ export default function AnalyticsPage() {
           <p className="mb-3 text-sm text-muted-foreground">
             Seluruh pengeluaran yang tercatat, diurutkan dari yang terbesar
           </p>
-          <RowBarList rows={categoryRows.slice(0, 8)} format={formatCurrency} tone="hue" />
+          {categoryRows.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">Belum ada pengeluaran tercatat.</p>
+          ) : (
+            <RowBarList rows={categoryRows.slice(0, 8)} format={formatCurrency} tone="hue" />
+          )}
           <p className="mt-3 text-xs text-muted-foreground">
             {categoryRows.length} kategori · {state.transactions.filter((t) => t.type === 'expense').length} baris pengeluaran
           </p>

@@ -2,71 +2,64 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Plus, ChevronRight, ArrowRight } from 'lucide-react';
+import {
+  Plus, ChevronRight, ArrowRight, ArrowLeftRight, TrendingUp, ArrowUpRight,
+  Wallet, Utensils, Sparkles,
+} from 'lucide-react';
 import { useFinance } from '@/context/FinanceContext';
 import { monthFindings } from '@/lib/findings';
-import {
-  formatCurrency, formatSigned, formatPercent,
-} from '@/lib/constants';
-import {
-  LineChart, ColumnChart, DonutChart, RowBarList, PlanTrack, AssetAllocationBar,
-} from '@/components/charts/Chart';
-import WeeklyHeatmap from '@/components/charts/WeeklyHeatmap';
+import { formatCurrency, formatSigned, formatPercent } from '@/lib/constants';
+import { LineChart, DonutChart, PlanTrack } from '@/components/charts/Chart';
 import TransactionTable from '@/components/transactions/TransactionTable';
 import TransactionForm from '@/components/transactions/TransactionForm';
+import AccountCarousel from '@/components/accounts/AccountCarousel';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useSession } from '@/lib/auth-client';
 import type { Transaction } from '@/types';
+import greeting from './greeting.module.css';
 
 export default function DashboardPage() {
   const {
     state, month, series, spending, balances, due, goals,
-    monthlyIncome, monthlyExpenses, monthlyNet, savingsRate, totalBalance, netWorth,
+    monthlyIncome, monthlyExpenses, monthlyNet, savingsRate, totalBalance,
   } = useFinance();
+  const { data: session } = useSession();
+  const firstName = session?.user.name?.split(' ')[0] || 'kamu';
   const [showForm, setShowForm] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [timeframe, setTimeframe] = useState<'3' | '6' | '12'>('12');
-  const [cashFlowMode, setCashFlowMode] = useState<'spline' | 'bars' | 'cadence'>('spline');
-  const [categoryMode, setCategoryMode] = useState<'donut' | 'bars'>('donut');
 
   const openAdd = () => { setEditingTx(null); setShowForm(true); };
   const openEdit = (tx: Transaction) => { setEditingTx(tx); setShowForm(true); };
   const closeForm = () => { setShowForm(false); setEditingTx(null); };
 
+  const currentMonth = month.current;
   const findings = useMemo(
     () => monthFindings({
       transactions: state.transactions,
       budgets: state.budgets,
       bills: state.bills,
       subscriptions: state.subscriptions,
-      month: month.current,
+      month: currentMonth,
     }),
-    [state.transactions, state.budgets, state.bills, state.subscriptions, month.current],
+    [state.transactions, state.budgets, state.bills, state.subscriptions, currentMonth],
   );
-
   const lead = findings[0];
 
-  // Active slice of monthly series based on timeframe
   const activeSeries = useMemo(() => {
     const count = parseInt(timeframe, 10);
     return series.slice(-count);
   }, [series, timeframe]);
 
-  // The last three months for comparison table
-  const comparison = useMemo(() => {
-    const t = series.slice(-3);
-    return t.map((p, i) => {
-      const prev = series[series.length - 3 + i - 1];
-      const delta = prev && prev.expense > 0 ? ((p.expense - prev.expense) / prev.expense) * 100 : null;
-      return { label: p.label, expense: p.expense, net: p.net, delta };
-    });
-  }, [series]);
-
   const budgetRows = useMemo(
-    () => spending.filter((s) => s.limit !== null).slice(0, 6),
+    () => spending.filter((s) => s.limit !== null).slice(0, 4),
     [spending],
   );
 
   const categoryRows = useMemo(
-    () => spending.slice(0, 6).map((s) => ({ label: s.category, value: s.amount })),
+    () => spending.slice(0, 5).map((s) => ({ label: s.category, value: s.amount })),
     [spending],
   );
 
@@ -78,441 +71,348 @@ export default function DashboardPage() {
   const monthLimit = spending.reduce((s, x) => s + (x.limit ?? 0), 0);
 
   return (
-    <div className="mx-auto max-w-[1360px] space-y-5">
-      {/* ── Title row ──────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Ringkasan</h1>
-            <span className="rounded-md border border-border bg-secondary/80 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              {month.label}
+    <div className="mx-auto max-w-[1400px] space-y-4">
+      {/* ── Greeting ─────────────────────────────────────────────────────── */}
+      <section aria-labelledby="dashboard-greeting" className={`${greeting.banner} flex min-h-52 flex-col justify-center gap-5 p-5 sm:px-8 sm:py-7`}>
+        <div aria-hidden="true" className={greeting.art}>
+          <div className={greeting.sheet} />
+          <div className={greeting.receipt}><strong>SpendWise</strong></div>
+          <div className={greeting.coin}>Rp</div>
+        </div>
+        <div className="min-w-0 max-w-xl pr-[72px] min-[601px]:mr-[230px] min-[601px]:pr-0">
+          <p className="text-xs font-medium text-[#77412b]">
+            {now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+          <h1 id="dashboard-greeting" className="mt-2 text-3xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
+            Halo, {firstName}
+          </h1>
+          <p className="mt-1 text-sm leading-relaxed text-[#693920]">
+            {lead ? lead.text : `${state.accounts.length} rekening tercatat di SpendWise.`}
+            {lead?.action && (
+              <Link
+                href={lead.action.href}
+                className="ml-1.5 inline-flex items-center gap-1 font-semibold underline underline-offset-4"
+              >
+                {lead.action.label}
+                <ArrowRight size={13} strokeWidth={2} />
+              </Link>
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={openAdd} className="h-10 rounded-xl bg-[#572717] px-4 text-white hover:bg-[#733719]">
+            <Plus size={14} strokeWidth={2} />
+            Catat transaksi
+          </Button>
+          <Button asChild variant="ghost" className="h-10 rounded-xl px-3 text-[#572717] hover:bg-[#ffd1a8] hover:text-[#442012]">
+            <Link href="/accounts">
+              <ArrowLeftRight size={14} strokeWidth={1.8} />
+              Rekening
+            </Link>
+          </Button>
+        </div>
+      </section>
+
+      {/* ── Bento: balance, the one warm figure, and the two monthly totals ── */}
+      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-3">
+        <Card className="col-span-2 gap-0 p-5 sm:col-span-1">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm text-muted-foreground">Saldo seluruh rekening</p>
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-foreground">
+              <Wallet size={17} strokeWidth={1.7} />
             </span>
           </div>
-          <p className="mt-1 max-w-[62ch] text-xs text-muted-foreground">
-            {state.accounts.length} rekening terhubung · {state.transactions.length} mutasi tercatat
+          <p className="num mt-1 truncate text-3xl font-semibold tracking-tight text-foreground">
+            {formatCurrency(totalBalance)}
           </p>
-          {lead && (
-            <p className="mt-2 max-w-[68ch] text-xs text-foreground">
-              {lead.text}
-              {lead.action && (
-                <Link
-                  href={lead.action.href}
-                  className="ml-2 inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:no-underline"
-                >
-                  {lead.action.label}
-                  <ArrowRight size={12} strokeWidth={1.8} />
-                </Link>
-              )}
+          <Badge
+            variant="secondary"
+            className="mt-3 h-auto gap-1 bg-[var(--pill-positive-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--pill-positive-ink)]"
+          >
+            <TrendingUp size={12} strokeWidth={2} />
+            {formatPercent(savingsRate)} dari pemasukan tersimpan
+          </Badge>
+        </Card>
+
+        <Card className="col-span-2 justify-center gap-0 p-5 sm:col-span-1 sm:col-start-2 sm:row-span-2 sm:row-start-1 xl:col-start-3">
+          <AccountCarousel balances={balances} />
+        </Card>
+
+        <Card className="card-accent col-span-2 gap-0 p-5 text-white ring-0 sm:col-span-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-sm font-medium text-white/85">Pengeluaran bulan ini</p>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/20 text-white">
+              <Utensils size={15} strokeWidth={1.8} />
+            </span>
+          </div>
+          <div className="mt-2">
+            <p className="num truncate text-3xl font-semibold tracking-tight text-white">
+              {formatCurrency(monthlyExpenses)}
             </p>
-          )}
-        </div>
-        <button onClick={openAdd} className="btn btn-primary shrink-0 text-xs">
-          <Plus size={14} strokeWidth={1.8} />
-          Catat transaksi
-        </button>
-      </div>
-
-      {/* ── The four primary figures answering the screen's core questions ─── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-lg border border-border overflow-hidden">
-        <Figure
-          label="Sisa bulan ini"
-          value={formatCurrency(monthlyNet)}
-          note={`${formatPercent(savingsRate)} dari total pemasukan`}
-          lead
-          badge={savingsRate >= 20 ? 'Target tercapai' : 'Perlu perhatian'}
-          badgeTone={savingsRate >= 20 ? 'positive' : 'warning'}
-        />
-        <Figure
-          label="Pengeluaran bulan ini"
-          value={formatCurrency(monthlyExpenses)}
-          note={`${Math.round(monthProgress * 100)}% periode bulan berjalan`}
-        />
-        <Figure
-          label="Pemasukan bulan ini"
-          value={formatCurrency(monthlyIncome)}
-          note={`Rata-rata stabil 12 bulan`}
-        />
-        <Figure
-          label="Saldo seluruh rekening"
-          value={formatCurrency(totalBalance)}
-          note={`Total aset bersih ${formatCurrency(netWorth)}`}
-        />
-      </div>
-
-      {/* ── Main row: Cash flow with Area Gradient & Upcoming commitments ──── */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px] items-start">
-        <section className="panel p-5 flex flex-col justify-between">
-          <div>
-            <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold text-foreground">Arus Kas Bulanan</h2>
-                  {/* Mode switcher tabs */}
-                  <div className="flex items-center rounded-md border border-border bg-secondary/50 p-0.5 text-xs">
-                    <button
-                      onClick={() => setCashFlowMode('spline')}
-                      className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                        cashFlowMode === 'spline'
-                          ? 'bg-card text-foreground font-semibold'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      Kurva
-                    </button>
-                    <button
-                      onClick={() => setCashFlowMode('bars')}
-                      className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                        cashFlowMode === 'bars'
-                          ? 'bg-card text-foreground font-semibold'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      Batang
-                    </button>
-                    <button
-                      onClick={() => setCashFlowMode('cadence')}
-                      className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                        cashFlowMode === 'cadence'
-                          ? 'bg-card text-foreground font-semibold'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      Ritme Harian
-                    </button>
-                  </div>
-                </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {cashFlowMode === 'spline'
-                    ? 'Trayektori surplus bersih dengan visualisasi gradasi kedalaman'
-                    : cashFlowMode === 'bars'
-                    ? 'Perbandingan pemasukan vs pengeluaran per bulan dengan gradasi terarah'
-                    : 'Matriks intensitas pengeluaran harian selama 8 minggu terakhir'}
-                </p>
-              </div>
-
-              {/* Dynamic Legend & Timeframe switcher */}
-              {cashFlowMode !== 'cadence' && (
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-3 text-xs">
-                    {cashFlowMode === 'spline' ? (
-                      <>
-                        <span className="flex items-center gap-1.5 text-muted-foreground">
-                          <span
-                            className="h-2 w-3 rounded-xs"
-                            style={{ backgroundImage: 'linear-gradient(180deg, #1d5fbf, rgba(29, 95, 191, 0.2))' }} // taste-skill-ignore
-                          />
-                          <span className="text-foreground font-medium">Sisa Bersih</span>
-                        </span>
-                        <span className="flex items-center gap-1.5 text-muted-foreground">
-                          <span className="h-0.5 w-3 rounded-full bg-muted-foreground" />
-                          <span>Pengeluaran</span>
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="flex items-center gap-1.5 text-muted-foreground">
-                          <span
-                            className="h-2 w-3 rounded-xs"
-                            style={{ backgroundImage: 'linear-gradient(180deg, #34d399, #059669)' }} // taste-skill-ignore
-                          />
-                          <span className="text-foreground font-medium">Pemasukan</span>
-                        </span>
-                        <span className="flex items-center gap-1.5 text-muted-foreground">
-                          <span
-                            className="h-2 w-3 rounded-xs"
-                            style={{ backgroundImage: 'linear-gradient(180deg, #94a3b8, #475569)' }} // taste-skill-ignore
-                          />
-                          <span>Pengeluaran</span>
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex items-center rounded-md border border-border bg-secondary/50 p-0.5 text-xs">
-                    {(['3', '6', '12'] as const).map((t) => (
-                      <button
-                        key={t}
-                        onClick={() => setTimeframe(t)}
-                        className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                          timeframe === t
-                            ? 'bg-card text-foreground font-semibold shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                      >
-                        {t}B
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </header>
-
-            {/* Visual Chart Rendering based on Active Mode */}
-            {cashFlowMode === 'spline' ? (
-              <LineChart
-                labels={activeSeries.map((s) => s.shortLabel)}
-                series={[
-                  { name: 'Sisa Bersih', values: activeSeries.map((s) => s.net), tone: 'hue' },
-                  { name: 'Pengeluaran', values: activeSeries.map((s) => s.expense), tone: 'muted', dash: true },
-                ]}
-                height={230}
-                format={formatCurrency}
-                tickFormat={(v) => `Rp${Math.round(v / 1_000_000)}jt`}
-                smooth={true}
-                showGradientArea={true}
-              />
-            ) : cashFlowMode === 'bars' ? (
-              <ColumnChart
-                labels={activeSeries.map((s) => s.shortLabel)}
-                series={[
-                  { name: 'Pemasukan', values: activeSeries.map((s) => s.income), tone: 'success' },
-                  { name: 'Pengeluaran', values: activeSeries.map((s) => s.expense), tone: 'neutral' },
-                ]}
-                height={230}
-                format={formatCurrency}
-                tickFormat={(v) => `Rp${Math.round(v / 1_000_000)}jt`}
-              />
-            ) : (
-              <div className="pt-1 pb-2">
-                <WeeklyHeatmap standalone={false} />
-              </div>
-            )}
+            <p className="mt-1.5 text-xs text-white/80">
+              {Math.round(monthProgress * 100)}% periode berjalan
+              {monthLimit > 0 ? ` · batas ${formatCurrency(monthLimit)}` : ''}
+            </p>
           </div>
+          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+            <div
+              className="h-full rounded-full bg-white transition-[width] duration-500"
+              style={{ width: `${Math.min(100, Math.max(2, monthLimit > 0 ? (monthSpent / monthLimit) * 100 : 0))}%` }}
+            />
+          </div>
+        </Card>
 
-          {/* Quarter comparison table */}
-          <table className="mt-4 w-full text-xs">
-            <caption className="sr-only">Perbandingan tiga bulan terakhir</caption>
-            <thead>
-              <tr className="border-b border-border">
-                <th scope="col" className="pb-2 text-left font-medium text-muted-foreground">Bulan</th>
-                <th scope="col" className="pb-2 text-right font-medium text-muted-foreground">Pengeluaran</th>
-                <th scope="col" className="pb-2 text-right font-medium text-muted-foreground">Sisa Bersih</th>
-                <th scope="col" className="pb-2 text-right font-medium text-muted-foreground">vs Bulan Lalu</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comparison.map((row) => (
-                <tr key={row.label} className="border-b border-rule last:border-0 hover:bg-secondary/30 transition-colors">
-                  <td className="py-2 font-medium text-foreground">{row.label}</td>
-                  <td className="num py-2 text-right tabular-nums text-foreground">{formatCurrency(row.expense)}</td>
-                  <td className="num py-2 text-right tabular-nums font-semibold text-[#1d5fbf]">{formatCurrency(row.net)}</td>
-                  <td className="num py-2 text-right tabular-nums">
-                    {row.delta === null ? (
-                      <span className="text-muted-foreground">–</span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-0.5 font-medium ${
-                          row.delta > 0 ? 'text-destructive' : row.delta < 0 ? 'text-success' : 'text-muted-foreground'
-                        }`}
-                      >
-                        {formatPercent(row.delta)}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <Card className="gap-0 p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-sm text-muted-foreground">Pemasukan</p>
+            <span className="hidden size-9 shrink-0 place-items-center rounded-full bg-secondary text-foreground sm:grid">
+              <Sparkles size={15} strokeWidth={1.7} />
+            </span>
+          </div>
+          <div className="mt-2">
+            <p className="num truncate text-lg font-semibold tracking-tight text-foreground sm:text-2xl">
+              {formatCurrency(monthlyIncome)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Bulan berjalan</p>
+          </div>
+        </Card>
 
-        {/* What is due next */}
-        <section className="panel p-5 flex flex-col justify-between">
-          <div>
-            <header className="mb-3 flex items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Jatuh Tempo</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Tagihan & komitmen berulang</p>
-              </div>
-              <Link
-                href="/calendar"
-                className="inline-flex items-center gap-0.5 text-xs font-medium text-foreground underline-offset-4 hover:underline"
+        <Card className="gap-0 p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-sm text-muted-foreground">Sisa bulan ini</p>
+            <span className="hidden size-9 shrink-0 place-items-center rounded-full bg-secondary text-foreground sm:grid">
+              <ArrowUpRight size={15} strokeWidth={1.8} />
+            </span>
+          </div>
+          <div className="mt-2">
+            <p className="num truncate text-lg font-semibold tracking-tight text-[var(--accent-hue)] sm:text-2xl">
+              {formatCurrency(monthlyNet)}
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <Badge
+                variant="secondary"
+                className={`h-auto px-2 py-0.5 text-[11px] font-semibold ${
+                  savingsRate >= 20
+                    ? 'bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]'
+                    : 'bg-[var(--pill-warning-bg)] text-[var(--pill-warning-ink)]'
+                }`}
               >
-                Semua
-                <ChevronRight size={13} strokeWidth={1.8} />
-              </Link>
-            </header>
-
-            {due.length === 0 ? (
-              <p className="py-6 text-xs text-muted-foreground text-center">
-                Tidak ada tagihan dalam 45 hari ke depan.
-              </p>
-            ) : (
-              <ul className="flex flex-col">
-                {due.slice(0, 6).map((item) => (
-                  <li
-                    key={`${item.kind}-${item.id}`}
-                    className="flex items-center justify-between gap-3 border-b border-rule py-2.5 last:border-0 hover:bg-secondary/20 transition-colors px-1"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-foreground">{item.name}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        {item.dueLabel} ·{' '}
-                        <span className={item.daysAway <= 3 ? 'font-semibold text-destructive' : ''}>
-                          {item.daysAway === 0
-                            ? 'hari ini'
-                            : item.daysAway === 1
-                            ? 'besok'
-                            : `${item.daysAway} hari lagi`}
-                        </span>
-                        {item.autopay ? ' · debit otomatis' : ''}
-                      </p>
-                    </div>
-                    <span className="num shrink-0 text-xs font-semibold tabular-nums text-foreground">
-                      {formatCurrency(item.amount)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+                {savingsRate >= 20 ? 'Target tercapai' : 'Perlu perhatian'}
+              </Badge>
+              <span className="text-xs text-muted-foreground">{formatPercent(savingsRate)} rasio tabungan</span>
+            </div>
           </div>
-
-          <div className="mt-3 pt-3 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>Terjadwal otomatis</span>
-            <span className="font-medium text-foreground">{due.length} pengingat</span>
-          </div>
-        </section>
+        </Card>
       </div>
 
-      {/* ── Second row: Budgets, Gradient Categories, and Savings Goals ────── */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3 items-start">
-        {/* Budgets with responsive gradient tracks */}
-        <section className="panel p-5 flex flex-col justify-between">
-          <div>
-            <header className="mb-3 flex items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Anggaran Bulan Ini</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Ceiling alokasi belanja</p>
-              </div>
-              <span className="num text-xs font-semibold tabular-nums text-foreground">
-                {formatCurrency(monthSpent)} / {formatCurrency(monthLimit)}
-              </span>
-            </header>
-
-            {budgetRows.length === 0 ? (
-              <p className="py-6 text-xs text-muted-foreground text-center">
-                Belum ada batas anggaran untuk bulan ini.
+      {/* ── Chart + what is due ──────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 items-stretch">
+        <Card className="gap-0 p-5 lg:col-span-8">
+          <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Arus Kas Bulanan</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Sisa bersih dan pengeluaran dari bulan ke bulan
               </p>
-            ) : (
-              <ul className="flex flex-col gap-3.5">
-                {budgetRows.map((row) => (
-                  <li key={row.category}>
-                    <PlanTrack
-                      spent={row.amount}
-                      limit={row.limit ?? 0}
-                      label={row.category}
-                      format={formatCurrency}
-                    />
-                  </li>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="hidden items-center gap-3 text-xs sm:flex">
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  <span className="h-2 w-3 rounded-full bg-[var(--accent-hue)]" />
+                  <span className="font-medium text-foreground">Sisa Bersih</span>
+                </span>
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  <span className="h-0.5 w-3 rounded-full bg-muted-foreground" />
+                  <span>Pengeluaran</span>
+                </span>
+              </div>
+              <div className="flex items-center rounded-full border border-border bg-secondary p-0.5 text-xs">
+                {(['3', '6', '12'] as const).map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setTimeframe(t)}
+                    className={`rounded-full px-2.5 py-1 font-medium transition-colors ${
+                      timeframe === t
+                        ? 'bg-card text-foreground font-semibold shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {t}B
+                  </button>
                 ))}
-              </ul>
-            )}
+              </div>
+            </div>
+          </header>
+
+          <LineChart
+            labels={activeSeries.map((s) => s.shortLabel)}
+            series={[
+              { name: 'Sisa Bersih', values: activeSeries.map((s) => s.net), tone: 'hue' },
+              { name: 'Pengeluaran', values: activeSeries.map((s) => s.expense), tone: 'muted', dash: true },
+            ]}
+            height={248}
+            format={formatCurrency}
+            tickFormat={(v) => `Rp${Math.round(v / 1_000_000)}jt`}
+            smooth={true}
+            showGradientArea={true}
+          />
+        </Card>
+
+        <Card className="gap-0 p-5 lg:col-span-4">
+          <header className="mb-3 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Jatuh Tempo</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Tagihan & komitmen berulang</p>
+            </div>
+            <Link
+              href="/calendar"
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Semua
+              <ChevronRight size={13} strokeWidth={1.8} />
+            </Link>
+          </header>
+
+          {due.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted-foreground">
+              Tidak ada tagihan dalam 45 hari ke depan.
+            </p>
+          ) : (
+            <ul className="flex flex-col">
+              {due.slice(0, 5).map((item) => (
+                <li
+                  key={`${item.kind}-${item.id}`}
+                  className="flex items-center justify-between gap-3 border-b border-rule py-2.5 last:border-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium text-foreground">{item.name}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {item.dueLabel} ·{' '}
+                      <span className={item.daysAway <= 3 ? 'font-semibold text-destructive' : ''}>
+                        {item.daysAway === 0
+                          ? 'hari ini'
+                          : item.daysAway === 1
+                          ? 'besok'
+                          : `${item.daysAway} hari lagi`}
+                      </span>
+                      {item.autopay ? ' · debit otomatis' : ''}
+                    </p>
+                  </div>
+                  <span className="num shrink-0 text-xs font-semibold tabular-nums text-foreground">
+                    {formatCurrency(item.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-3 flex flex-1 items-end justify-between border-t border-border pt-3 text-[11px] text-muted-foreground">
+            <span>Terjadwal otomatis</span>
+            <span className="font-semibold text-foreground">{due.length} pengingat</span>
           </div>
+        </Card>
+      </div>
+
+      {/* ── Budgets, categories, goals ───────────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3 items-stretch">
+        <Card className="gap-0 p-5">
+          <header className="mb-4 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Anggaran Bulan Ini</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Ceiling alokasi belanja</p>
+            </div>
+            <span className="num text-xs font-semibold tabular-nums text-foreground">
+              {formatCurrency(monthSpent)} / {formatCurrency(monthLimit)}
+            </span>
+          </header>
+
+          {budgetRows.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted-foreground">
+              Belum ada batas anggaran untuk bulan ini.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {budgetRows.map((row) => (
+                <li key={row.category}>
+                  <PlanTrack
+                    spent={row.amount}
+                    limit={row.limit ?? 0}
+                    label={row.category}
+                    format={formatCurrency}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
 
           <Link
             href="/budgets"
-            className="mt-4 inline-flex items-center gap-0.5 text-xs font-medium text-foreground underline-offset-4 hover:underline"
+            className="mt-4 inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             Kelola batas anggaran
             <ChevronRight size={13} strokeWidth={1.8} />
           </Link>
-        </section>
+        </Card>
 
-        {/* Category breakdown with Donut Chart and progressive gradient bars */}
-        <section className="panel p-5 flex flex-col justify-between">
-          <div>
-            <header className="mb-3 flex items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Ke Mana Uang Keluar</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Distribusi belanja teratas</p>
-              </div>
-              <div className="flex items-center rounded-md border border-border bg-secondary/50 p-0.5 text-xs">
-                <button
-                  onClick={() => setCategoryMode('donut')}
-                  className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                    categoryMode === 'donut'
-                      ? 'bg-card text-foreground font-semibold'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Donat
-                </button>
-                <button
-                  onClick={() => setCategoryMode('bars')}
-                  className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                    categoryMode === 'bars'
-                      ? 'bg-card text-foreground font-semibold'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Baris
-                </button>
-              </div>
-            </header>
+        <Card className="gap-0 p-5">
+          <header className="mb-4 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Ke Mana Uang Keluar</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Distribusi belanja teratas</p>
+            </div>
+          </header>
 
-            {categoryRows.length === 0 ? (
-              <p className="py-6 text-xs text-muted-foreground text-center">
-                Belum ada pengeluaran tercatat bulan ini.
-              </p>
-            ) : categoryMode === 'donut' ? (
-              <DonutChart
-                slices={categoryRows.slice(0, 5).map((c) => ({
-                  label: c.label,
-                  value: c.value,
-                }))}
-                size={180}
-                format={formatCurrency}
-              />
-            ) : (
-              <RowBarList rows={categoryRows} format={formatCurrency} />
-            )}
-          </div>
+          {categoryRows.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted-foreground">
+              Belum ada pengeluaran tercatat bulan ini.
+            </p>
+          ) : (
+            <DonutChart slices={categoryRows} size={184} format={formatCurrency} />
+          )}
 
           <Link
             href="/analytics"
-            className="mt-4 inline-flex items-center gap-0.5 text-xs font-medium text-foreground underline-offset-4 hover:underline"
+            className="mt-4 inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             Rincian lengkap kategori
             <ChevronRight size={13} strokeWidth={1.8} />
           </Link>
-        </section>
+        </Card>
 
-        {/* Savings Goals with Emerald Growth Gradient Track */}
-        <section className="panel p-5 flex flex-col justify-between">
-          <div>
-            <header className="mb-3 flex items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Target Tersimpan</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Akumulasi dana & cita-cita</p>
-              </div>
-              <Link
-                href="/goals"
-                className="inline-flex items-center gap-0.5 text-xs font-medium text-foreground underline-offset-4 hover:underline"
-              >
-                Semua
-                <ChevronRight size={13} strokeWidth={1.8} />
-              </Link>
-            </header>
+        <Card className="gap-0 p-5">
+          <header className="mb-4 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Target Tersimpan</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Akumulasi dana & cita-cita</p>
+            </div>
+            <Link
+              href="/goals"
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Semua
+              <ChevronRight size={13} strokeWidth={1.8} />
+            </Link>
+          </header>
 
-            {goals.length === 0 ? (
-              <p className="py-6 text-xs text-muted-foreground text-center">Belum ada target tersimpan.</p>
-            ) : (
-              <ul className="flex flex-col gap-3.5">
-                {goals.slice(0, 4).map((g) => (
-                  <li key={g.id}>
-                    <PlanTrack
-                      spent={g.currentAmount}
-                      limit={g.targetAmount}
-                      label={`${g.name} · ${g.monthsLeft} bulan lagi`}
-                      format={formatCurrency}
-                      variant="goal"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {goals.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted-foreground">Belum ada target tersimpan.</p>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {goals.slice(0, 3).map((g) => (
+                <li key={g.id}>
+                  <PlanTrack
+                    spent={g.currentAmount}
+                    limit={g.targetAmount}
+                    label={`${g.name} · ${g.monthsLeft} bulan lagi`}
+                    format={formatCurrency}
+                    variant="goal"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
 
-          <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="mt-4 flex flex-1 items-end justify-between border-t border-border pt-3 text-[11px] text-muted-foreground">
             <span>Rata-rata progres</span>
             <span className="font-semibold text-foreground">
               {goals.length > 0
@@ -520,130 +420,78 @@ export default function DashboardPage() {
                 : '0%'}
             </span>
           </div>
-        </section>
+        </Card>
       </div>
 
-      {/* ── Third row: Accounts & Recent Transactions Ledger ───────────────── */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
-        <section className="panel p-5 flex flex-col justify-between">
-          <div>
-            <header className="mb-3 flex items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Rekening</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Saldo likuid kas & bank</p>
-              </div>
-              <span className="num text-xs font-bold tabular-nums text-foreground">{formatCurrency(totalBalance)}</span>
-            </header>
+      {/* ── Accounts + recent ledger ─────────────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 items-stretch">
+        <Card className="gap-0 p-5 lg:col-span-4">
+          <header className="mb-4 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Rekening</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Saldo likuid kas & bank</p>
+            </div>
+            <span className="num text-xs font-bold tabular-nums text-foreground">
+              {formatCurrency(totalBalance)}
+            </span>
+          </header>
 
-            {/* Proportional Segmented Liquid Asset Allocation Bar */}
-            <AssetAllocationBar
-              accounts={balances.map((row) => ({
-                id: row.account.id,
-                name: row.account.name,
-                balance: row.balance,
-              }))}
-              format={formatCurrency}
-              className="mb-3.5 pb-3 border-b border-border"
-            />
-
-            <ul className="flex flex-col">
-              {balances.map((row) => (
-                <li key={row.account.id} className="border-b border-rule py-2.5 last:border-0 hover:bg-secondary/20 transition-colors px-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="truncate text-xs font-medium text-foreground">{row.account.name}</p>
-                    <p className="num shrink-0 text-xs font-semibold tabular-nums text-foreground">{formatCurrency(row.balance)}</p>
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+          {balances.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted-foreground">
+              Belum ada rekening terhubung.
+            </p>
+          ) : (
+          <ul className="flex flex-col">
+            {balances.map((row) => (
+              <li
+                key={row.account.id}
+                className="flex items-center gap-3 border-b border-rule py-3 last:border-0"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[11px] font-bold text-foreground">
+                  {row.account.name.slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-foreground">{row.account.name}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                     {row.account.institution} ·{' '}
                     <span className={row.inflow - row.outflow >= 0 ? 'text-success' : 'text-foreground'}>
-                      {formatSigned(row.inflow - row.outflow)} mutasi bulan ini
+                      {formatSigned(row.inflow - row.outflow)}
                     </span>
                   </p>
-                </li>
-              ))}
-            </ul>
-          </div>
+                </div>
+                <p className="num shrink-0 text-xs font-semibold tabular-nums text-foreground">
+                  {formatCurrency(row.balance)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          )}
 
-          <div className="mt-3 pt-3 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="mt-3 flex flex-1 items-end justify-between border-t border-border pt-3 text-[11px] text-muted-foreground">
             <span>Rekening aktif</span>
             <span className="font-medium text-foreground">{balances.length} kantong</span>
           </div>
-        </section>
+        </Card>
 
-        <section className="panel p-5">
+        <Card className="gap-0 p-5 lg:col-span-8">
           <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-foreground">Transaksi Terakhir</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">Catatan mutasi buku besar terbaru</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Catatan mutasi buku besar terbaru</p>
             </div>
             <Link
               href="/transactions"
-              className="inline-flex items-center gap-0.5 text-xs font-medium text-foreground underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
-              Lihat semua buku besar
+              Lihat semua
               <ChevronRight size={13} strokeWidth={1.8} />
             </Link>
           </header>
           <TransactionTable onEdit={openEdit} limit={6} />
-        </section>
+        </Card>
       </div>
 
       {showForm && <TransactionForm transaction={editingTx} onClose={closeForm} />}
-    </div>
-  );
-}
-
-/* ─── Metric Figure Card with Optional Top Accent Gradient ────────────────── */
-
-function Figure({
-  label,
-  value,
-  note,
-  lead = false,
-  badge,
-  badgeTone = 'positive',
-}: {
-  label: string;
-  value: string;
-  note: string;
-  lead?: boolean;
-  badge?: string;
-  badgeTone?: 'positive' | 'warning';
-}) {
-  return (
-    <div className="relative min-w-0 overflow-hidden bg-card px-4 py-3.5 sm:px-5">
-      {/* Subtle top accent gradient line for the primary metric */}
-      {lead && (
-        <div
-          className="absolute inset-x-0 top-0 h-[2px]"
-          style={{ backgroundImage: 'linear-gradient(90deg, #1d5fbf, #38bdf8)' }} // taste-skill-ignore
-        />
-      )}
-
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        {badge && (
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-medium shrink-0 ${
-              badgeTone === 'positive'
-                ? 'bg-success/10 text-success'
-                : 'bg-amber-500/10 text-amber-600'
-            }`}
-          >
-            {badge}
-          </span>
-        )}
-      </div>
-
-      <p
-        className={`num mt-1 font-bold tracking-tight truncate tabular-nums ${
-          lead ? 'text-xl sm:text-2xl lg:text-[26px] leading-tight text-[#1d5fbf]' : 'text-lg sm:text-xl lg:text-2xl leading-tight text-foreground'
-        }`}
-      >
-        {value}
-      </p>
-
-      <p className="mt-1 text-xs text-muted-foreground truncate">{note}</p>
     </div>
   );
 }

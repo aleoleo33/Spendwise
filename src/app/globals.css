@@ -16,136 +16,136 @@
    or a meter, and every figure set in Geist Mono so money reads as columns.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  /* ground and surfaces */
-  --background: #f2f4f7;
-  --foreground: #0a0a0c;
+  /* ground and surfaces: warm paper, white cards */
+  --background: #f4f3f0;
+  --foreground: #191817;
   --card: #ffffff;
-  --card-foreground: #0a0a0c;
+  --card-foreground: #191817;
   --popover: #ffffff;
-  --popover-foreground: #0a0a0c;
+  --popover-foreground: #191817;
 
   /* ink steps */
-  --muted: #eceef2;
-  --muted-foreground: #5b6472;
-  --secondary: #eceef2;
-  --secondary-foreground: #0a0a0c;
-  --accent: #eceef2;
-  --accent-foreground: #0a0a0c;
+  --muted: #f1efeb;
+  --muted-foreground: #75716b;
+  --secondary: #f1efeb;
+  --secondary-foreground: #191817;
+  --accent: #f1efeb;
+  --accent-foreground: #191817;
 
   /* the one hue: data and the primary action */
-  --primary: #0f1114;
+  --primary: #191817;
   --primary-foreground: #ffffff;
-  --accent-hue: #1d5fbf;
+  --accent-hue: #ef5227;
 
   /* lines: three steps */
-  --border: #dfe3ea;
-  --rule: #eceff3;
-  --input: #d4d9e2;
-  --ring: #0a0a0c;
+  --border: #e8e5df;
+  --rule: #f0eee9;
+  --input: #dedbd4;
+  --ring: #191817;
 
   /* status */
-  --destructive: #b42318;
+  --destructive: #c0392b;
   --destructive-foreground: #ffffff;
-  --success: #1b7a42;
+  --success: #2f7d52;
   --success-foreground: #ffffff;
-  --warning: #92400e;
+  --warning: #b45309;
   --warning-foreground: #ffffff;
-  --pill-positive-bg: #dcfae5;
-  --pill-positive-ink: #04250e;
-  --pill-negative-bg: #ffedea;
-  --pill-negative-ink: #831c1e;
-  --pill-warning-bg: #fffbeb;
-  --pill-warning-ink: #92400e;
-  --pill-neutral-bg: #eceef2;
-  --pill-neutral-ink: #3d3d3d;
+  --pill-positive-bg: #e7f6ec;
+  --pill-positive-ink: #17603a;
+  --pill-negative-bg: #fdecea;
+  --pill-negative-ink: #8f1d12;
+  --pill-warning-bg: #fdf3e3;
+  --pill-warning-ink: #8a5200;
+  --pill-neutral-bg: #f1efeb;
+  --pill-neutral-ink: #4a4744;
 
   /* sidebar */
-  --sidebar-bg: #f2f4f7;
-  --sidebar-foreground: #0a0a0c;
-  --sidebar-border: #dfe3ea;
-  --sidebar-primary: #0a0a0c;
+  --sidebar-bg: #f4f3f0;
+  --sidebar-foreground: #191817;
+  --sidebar-border: #e8e5df;
+  --sidebar-primary: #191817;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e4e8ee;
-  --sidebar-accent-foreground: #0a0a0c;
-  --sidebar-ring: #0a0a0c;
-  --sidebar-active: #e2e6ec;
-  --sidebar-hover: #e9ecf1;
+  --sidebar-accent: #ebe8e2;
+  --sidebar-accent-foreground: #191817;
+  --sidebar-ring: #191817;
+  --sidebar-active: #ebe8e2;
+  --sidebar-hover: #efede8;
 
   /* charts */
-  --chart-1: #1d5fbf;
-  --chart-2: #8a8f98;
-  --chart-3: #0a0a0c;
-  --chart-4: #b9bfc8;
-  --chart-5: #4c5563;
-  --chart-ink: #0a0a0c;
-  --chart-muted: #c3c9d2;
-  --chart-grid: #e8ebf0;
-  --chart-track: #e2e6ec;
+  --chart-1: #ef5227;
+  --chart-2: #a8a29a;
+  --chart-3: #191817;
+  --chart-4: #d6d2ca;
+  --chart-5: #6b675f;
+  --chart-ink: #191817;
+  --chart-muted: #c9c4bb;
+  --chart-grid: #efede8;
+  --chart-track: #eceae5;
   --chart-span: 0.06;
 
-  --radius: 0.5rem;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius: 0.75rem;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 20px;
 
-  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
 }
 
 /* dark: one true-neutral ground, elevation by lightness alone */
 .dark {
-  --background: #0b0c0e;
-  --foreground: #f4f5f7;
-  --card: #121417;
-  --card-foreground: #f4f5f7;
-  --popover: #121417;
-  --popover-foreground: #f4f5f7;
-  --muted: #1b1e23;
-  --muted-foreground: #a2a9b4;
-  --secondary: #1b1e23;
-  --secondary-foreground: #f4f5f7;
-  --accent: #1b1e23;
-  --accent-foreground: #f4f5f7;
-  --primary: #f4f5f7;
-  --primary-foreground: #0b0c0e;
-  --accent-hue: #6ea8f0;
-  --border: #26292f;
-  --rule: #1e2126;
-  --input: #34383f;
-  --ring: #f4f5f7;
+  --background: #0c0c0c;
+  --foreground: #f5f3f0;
+  --card: #161616;
+  --card-foreground: #f5f3f0;
+  --popover: #161616;
+  --popover-foreground: #f5f3f0;
+  --muted: #1e1e1e;
+  --muted-foreground: #a6a29c;
+  --secondary: #1e1e1e;
+  --secondary-foreground: #f5f3f0;
+  --accent: #1e1e1e;
+  --accent-foreground: #f5f3f0;
+  --primary: #f5f3f0;
+  --primary-foreground: #0c0c0c;
+  --accent-hue: #ff7a4d;
+  --border: #2a2a28;
+  --rule: #202020;
+  --input: #34342f;
+  --ring: #f5f3f0;
   --destructive: #f97066;
-  --destructive-foreground: #0b0c0e;
+  --destructive-foreground: #0c0c0c;
   --success: #4ade80;
-  --success-foreground: #0b0c0e;
+  --success-foreground: #0c0c0c;
   --warning: #e5a93b;
-  --warning-foreground: #0b0c0e;
+  --warning-foreground: #0c0c0c;
   --pill-positive-bg: #172a1d;
   --pill-positive-ink: #4ade80;
   --pill-negative-bg: #2c1a20;
   --pill-negative-ink: #f97066;
   --pill-warning-bg: #2b2414;
   --pill-warning-ink: #e5a93b;
-  --pill-neutral-bg: #1b1e23;
-  --pill-neutral-ink: #f4f5f7;
-  --sidebar-bg: #0b0c0e;
-  --sidebar-foreground: #f4f5f7;
-  --sidebar-border: #26292f;
-  --sidebar-primary: #f4f5f7;
-  --sidebar-primary-foreground: #0b0c0e;
-  --sidebar-accent: #1b1e23;
-  --sidebar-accent-foreground: #f4f5f7;
-  --sidebar-ring: #f4f5f7;
-  --sidebar-active: #1b1e23;
-  --sidebar-hover: #15181c;
-  --chart-1: #6ea8f0;
-  --chart-2: #7b818b;
-  --chart-3: #f4f5f7;
-  --chart-4: #4b5158;
-  --chart-5: #a2a9b4;
-  --chart-ink: #f4f5f7;
-  --chart-muted: #3a3e45;
-  --chart-grid: #202328;
-  --chart-track: #2a2e34;
+  --pill-neutral-bg: #1e1e1e;
+  --pill-neutral-ink: #f5f3f0;
+  --sidebar-bg: #0c0c0c;
+  --sidebar-foreground: #f5f3f0;
+  --sidebar-border: #2a2a28;
+  --sidebar-primary: #f5f3f0;
+  --sidebar-primary-foreground: #0c0c0c;
+  --sidebar-accent: #1e1e1e;
+  --sidebar-accent-foreground: #f5f3f0;
+  --sidebar-ring: #f5f3f0;
+  --sidebar-active: #1e1e1e;
+  --sidebar-hover: #151515;
+  --chart-1: #ff7a4d;
+  --chart-2: #7b7770;
+  --chart-3: #f5f3f0;
+  --chart-4: #4b4a45;
+  --chart-5: #a6a29c;
+  --chart-ink: #f5f3f0;
+  --chart-muted: #3a3a35;
+  --chart-grid: #202020;
+  --chart-track: #2a2a28;
   --chart-span: 0.12;
 }
 
@@ -216,14 +216,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Figures read as columns. Tabular digits on every number, in the mono face. */
+/* Figures read as columns. Tabular digits on every number. */
 .num,
 table,
 .kpi-value,
 .numeric {
   font-variant-numeric: tabular-nums;
-  font-family: var(--font-mono);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 /* ─── Panels ───────────────────────────────────────────────────────────────── */
@@ -231,6 +230,17 @@ table,
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px rgba(25, 24, 23, 0.04), 0 12px 28px -22px rgba(25, 24, 23, 0.35);
+}
+
+/* The single warm surface: the screen's main figure. */
+.card-accent {
+  background:
+    radial-gradient(120% 130% at 0% 0%, #ff9166 0%, #f05a2b 48%, #d93f16 100%);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  color: #ffffff;
+  box-shadow: 0 18px 34px -20px rgba(224, 72, 32, 0.7);
 }
 
 /* ─── Controls ─────────────────────────────────────────────────────────────── */
@@ -239,11 +249,11 @@ table,
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 0.8125rem;
   line-height: 1rem;
-  border-radius: var(--radius-md);
-  padding: 0.4375rem 0.875rem;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
   cursor: pointer;
   border: 1px solid transparent;
   outline: none;

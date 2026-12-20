@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { query, withTransaction, getDefaultUser } from '@/lib/db';
+import { query, withTransaction } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, apiZeroState, apiError, handleApiError } from '@/lib/api-response';
 import { z } from 'zod';
 
@@ -11,9 +12,33 @@ const createTxSchema = z.object({
   amount: z.number().positive('Nominal transaksi harus lebih dari 0'),
   description: z.string().min(1, 'Deskripsi transaksi wajib diisi'),
   paymentMethod: z.string().min(1, 'Metode pembayaran wajib dipilih'),
-  date: z.string().optional(),
   notes: z.string().optional().nullable(),
   receiptUrl: z.string().optional().nullable(),
+  date: z
+    .string()
+    .refine((value) => !Number.isNaN(Date.parse(value)), 'Tanggal transaksi tidak valid')
+    .optional(),
+});
+
+const listQuerySchema = z.object({
+  type: z.enum(['income', 'expense', 'transfer']).optional(),
+  categoryId: z.string().trim().min(1).max(200).optional(),
+  accountId: z.string().trim().min(1).max(200).optional(),
+  startDate: z
+    .string()
+    .refine((value) => !Number.isNaN(Date.parse(value)), 'Tanggal mulai tidak valid')
+    .optional(),
+  endDate: z
+    .string()
+    .refine((value) => !Number.isNaN(Date.parse(value)), 'Tanggal akhir tidak valid')
+    .optional(),
+  search: z
+    .string()
+    .max(200, 'Kata kunci pencarian terlalu panjang')
+    .refine((value) => !value.includes('\u0000'), 'Kata kunci pencarian tidak valid')
+    .optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 interface TxRow {
@@ -42,17 +67,30 @@ interface TxRow {
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const url = new URL(req.url);
+    const readParam = (name: string) => {
+      const value = url.searchParams.get(name);
+      return value === null || value === '' ? undefined : value;
+    };
 
-    const type = url.searchParams.get('type') as 'income' | 'expense' | 'transfer' | null;
-    const categoryId = url.searchParams.get('categoryId');
-    const accountId = url.searchParams.get('accountId');
-    const startDate = url.searchParams.get('startDate');
-    const endDate = url.searchParams.get('endDate');
-    const search = url.searchParams.get('search');
-    const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10));
-    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '20', 10)));
+    const parsedQuery = listQuerySchema.safeParse({
+      type: readParam('type'),
+      categoryId: readParam('categoryId'),
+      accountId: readParam('accountId'),
+      startDate: readParam('startDate'),
+      endDate: readParam('endDate'),
+      search: readParam('search'),
+      page: readParam('page'),
+      limit: readParam('limit'),
+    });
+
+    if (!parsedQuery.success) {
+      return apiError('Parameter filter tidak valid', 'VALIDATION_ERROR', 400, parsedQuery.error.format());
+    }
+
+    const { type, categoryId, accountId, startDate, endDate, search, page, limit } =
+      parsedQuery.data;
     const skip = (page - 1) * limit;
 
     let filterAccountId = accountId;
@@ -82,7 +120,7 @@ export async function GET(req: NextRequest) {
     }
 
     const whereClauses: string[] = ['t.user_id = $1'];
-    const params: any[] = [user.id];
+    const params: (string | Date | number)[] = [user.id];
     let pIdx = 2;
 
     if (type) {
@@ -205,7 +243,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const body = await req.json();
     const parsed = createTxSchema.safeParse(body);
 

@@ -49,6 +49,7 @@ export interface Account {
   name: string;
   type: AccountType;
   institution: string;
+  lastFour?: string;
   initialBalance: number;
   currentBalance?: number;
 }

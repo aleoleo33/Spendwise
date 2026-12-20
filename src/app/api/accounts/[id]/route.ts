@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { query, getDefaultUser } from '@/lib/db';
+import { query } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, apiError, handleApiError } from '@/lib/api-response';
 import { z } from 'zod';
 
@@ -15,7 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const { id } = await params;
 
     const accRes = await query<{
@@ -86,7 +87,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const { id } = await params;
     const body = await req.json();
 
@@ -165,7 +166,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const { id } = await params;
 
     const accRes = await query('SELECT id FROM accounts WHERE id = $1 AND user_id = $2', [id, user.id]);

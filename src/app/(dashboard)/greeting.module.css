@@ -1,0 +1,96 @@
+.banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(105deg, #ffeddb, #ffd3aa 57%, #ffb57c);
+  color: #442012;
+}
+
+.art {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: 50%;
+  right: clamp(1rem, 6%, 6rem);
+  width: 176px;
+  height: 204px;
+  transform: translateY(-47%) rotate(12deg);
+}
+
+.sheet,
+.receipt {
+  position: absolute;
+  inset: 0 21px 0 9px;
+}
+
+.sheet {
+  background: #f47b3d;
+  border-radius: 9px;
+  transform: translate(12px, 8px) rotate(8deg);
+  box-shadow: 7px 10px 18px #8e3e1c24;
+}
+
+.receipt {
+  padding: 16px;
+  background: #fff5e4;
+  border-radius: 8px 8px 0 0;
+  color: #9f4427;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / 12px 7px repeat-x;
+}
+
+.receipt strong {
+  font-size: 15px;
+  letter-spacing: -.06em;
+}
+
+.receipt::before,
+.receipt::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+}
+
+.receipt::before {
+  top: 52px;
+  height: 65px;
+  border-block: 1px dashed #ce936b;
+  background: repeating-linear-gradient(0deg, #cf9875 0 2px, transparent 2px 12px) left center / 45% 38px no-repeat,
+    repeating-linear-gradient(0deg, #cf9875 0 2px, transparent 2px 12px) right center / 19% 38px no-repeat;
+}
+
+.receipt::after {
+  bottom: 23px;
+  height: 18px;
+  background: repeating-linear-gradient(90deg, #b57e5e 0 2px, transparent 2px 5px, #b57e5e 5px 6px, transparent 6px 9px);
+}
+
+.coin {
+  position: absolute;
+  bottom: 19px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  aspect-ratio: 1;
+  border: 4px solid #ffc079;
+  border-radius: 50%;
+  background: #ee813c;
+  color: #693019;
+  box-shadow: inset 0 0 0 1px #ba581c, 3px 5px 0 #bb571e, 5px 9px 12px #94452433;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -.065em;
+  transform: rotate(-23deg);
+}
+
+@media (max-width: 600px) {
+  .art {
+    right: -9px;
+    top: 13px;
+    transform: scale(.54) rotate(12deg);
+    transform-origin: top right;
+  }
+}

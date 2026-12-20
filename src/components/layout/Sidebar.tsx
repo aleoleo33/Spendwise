@@ -2,13 +2,15 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, BarChart3, ArrowLeftRight, PieChart, Target,
-  Calendar, CreditCard, Wallet, Settings, ChevronDown, X,
+  Calendar, CreditCard, Wallet, Settings, ChevronDown, X, LogOut,
 } from 'lucide-react';
 import { useFinance } from '@/context/FinanceContext';
 import { NAV_ITEMS, NAV_GROUPS } from '@/lib/constants';
+import { signOut, useSession } from '@/lib/auth-client';
+import { LogoMark } from '@/components/layout/LogoMark';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   LayoutDashboard, BarChart3, ArrowLeftRight, PieChart, Target,
@@ -20,21 +22,25 @@ interface SidebarProps {
   onMobileClose?: () => void;
 }
 
-/** The mark: a ledger rule with a heavier one, drawn for this product. */
-function SpendWiseMark({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
-      <rect x="3.25" y="2.75" width="17.5" height="18.5" rx="2.5" fill="none" stroke="var(--foreground)" strokeWidth="1.6" />
-      <path d="M7.25 8h9.5" stroke="var(--foreground)" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M7.25 12h6" stroke="var(--chart-1)" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M7.25 16h9.5" stroke="var(--foreground)" strokeWidth="1.6" strokeLinecap="round" opacity="0.45" />
-    </svg>
-  );
-}
-
 export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { state } = useFinance();
+  const { data: session } = useSession();
+  const displayName = session?.user.name || 'Pengguna';
+  const email = session?.user.email || state.preferences.currency;
+  const initials = displayName
+    .split(' ')
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  const handleSignOut = async () => {
+    await signOut();
+    router.replace('/login');
+    router.refresh();
+  };
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -43,10 +49,10 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     <>
       {/* Product and scope */}
       <div className="flex items-center gap-2.5 px-3 pb-3 pt-4">
-        <SpendWiseMark />
+        <LogoMark size={36} />
         <div className="min-w-0 leading-tight">
           <p className="truncate text-sm font-semibold tracking-tight text-foreground">SpendWise</p>
-          <p className="truncate text-xs text-muted-foreground">Rian Pratama</p>
+          <p className="truncate text-xs text-muted-foreground">{displayName}</p>
         </div>
         <button
           onClick={onMobileClose}
@@ -62,8 +68,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         className="mx-2 mb-4 flex items-center gap-2 rounded-md border border-sidebar-border bg-card px-2.5 py-2 text-left transition-colors hover:bg-sidebar-hover"
         aria-label="Ganti ruang kerja"
       >
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--chart-1)] text-[11px] font-semibold text-white">
-          RP
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--chart-1)] text-[10px] font-semibold text-white">
+          {initials || 'SW'}
         </span>
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
           Pribadi · Jakarta
@@ -87,9 +93,9 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
                       href={item.href}
                       onClick={() => onMobileClose?.()}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                      className={`flex h-9 items-center gap-2.5 rounded-full px-3 text-sm transition-colors ${
                         active
-                          ? 'bg-sidebar-active font-medium text-foreground'
+                          ? 'bg-foreground font-semibold text-background'
                           : 'text-muted-foreground hover:bg-sidebar-hover hover:text-foreground'
                       }`}
                     >
@@ -110,9 +116,9 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
           href="/settings"
           onClick={() => onMobileClose?.()}
           aria-current={isActive('/settings') ? 'page' : undefined}
-          className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+          className={`flex h-9 items-center gap-2.5 rounded-full px-3 text-sm transition-colors ${
             isActive('/settings')
-              ? 'bg-sidebar-active font-medium text-foreground'
+              ? 'bg-foreground font-semibold text-background'
               : 'text-muted-foreground hover:bg-sidebar-hover hover:text-foreground'
           }`}
         >
@@ -121,12 +127,20 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         </Link>
         <div className="mt-2 flex items-center gap-2.5 px-2.5">
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-foreground">
-            RP
+            {initials || 'SW'}
           </span>
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-xs font-medium text-foreground">Rian Pratama</p>
-            <p className="truncate text-xs text-muted-foreground">{state.preferences.currency}</p>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-xs font-medium text-foreground">{displayName}</p>
+            <p className="truncate text-xs text-muted-foreground">{email}</p>
           </div>
+          <button
+            onClick={handleSignOut}
+            className="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-sidebar-hover hover:text-destructive"
+            aria-label="Keluar dari akun"
+            title="Keluar"
+          >
+            <LogOut size={15} strokeWidth={1.6} />
+          </button>
         </div>
       </div>
     </>

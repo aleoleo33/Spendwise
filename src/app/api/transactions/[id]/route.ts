@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { query, withTransaction, getDefaultUser } from '@/lib/db';
+import { query, withTransaction } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, apiError, handleApiError } from '@/lib/api-response';
 
 interface TxDetailRow {
@@ -31,7 +32,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const { id } = await params;
 
     const res = await query<TxDetailRow>(
@@ -115,7 +116,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const { id } = await params;
 
     const txRes = await query<{

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="Spendwise — Create a Spendwise account">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e77753"/>
+      <stop offset="1" stop-color="#e67552"/>
+    </linearGradient>
+    <radialGradient id="gold" cx="0.25" cy="0.55" r="0.75">
+      <stop offset="0" stop-color="#e6c684"/>
+      <stop offset="0.65" stop-color="#dfbf7c"/>
+      <stop offset="1" stop-color="#d3b269"/>
+    </radialGradient>
+    <radialGradient id="salmon" cx="1920" cy="0" r="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0b6a3"/>
+      <stop offset="0.55" stop-color="#efb29f"/>
+      <stop offset="0.82" stop-color="#eda28a"/>
+      <stop offset="1" stop-color="#e98e72"/>
+    </radialGradient>
+    <linearGradient id="peach" x1="940" y1="1080" x2="1500" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e68d70"/>
+      <stop offset="0.45" stop-color="#f0b29b"/>
+      <stop offset="1" stop-color="#f2b9a2"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="1400" y1="1080" x2="1920" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c3e7d6"/>
+      <stop offset="0.45" stop-color="#b0dfcb"/>
+      <stop offset="0.8" stop-color="#98d0b9"/>
+      <stop offset="1" stop-color="#8ac7ac"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <circle cx="-115" cy="755" r="505" fill="url(#gold)"/>
+
+  <path d="M1490 0 C1530 190 1700 430 1920 560 L1920 0 Z" fill="url(#salmon)"/>
+  <path d="M900 1080 C980 900 1180 770 1470 665 C1640 606 1800 560 1920 530 L1920 1080 Z" fill="url(#peach)"/>
+  <path d="M1340 1080 C1390 860 1500 710 1670 635 C1790 585 1880 555 1920 535 L1920 1080 Z" fill="url(#mint)"/>
+
+  <g transform="translate(98.571 98.571) scale(0.0892857)">
+    <path fill="#f7b8a0" d="M 338.5 10 L 449.5 11 L 459.5 10 L 515.5 12 L 751.5 13 L 760 17.5 L 762 21.5 L 762 49.5 Q 749.7 143.7 695.5 196 L 673.5 216 L 635.5 243 L 601.5 259 L 555.5 269 L 469.5 271 L 443.5 269 L 431.5 271 L 385.5 271 L 257.5 269 L 203.5 278 L 191 284.5 L 190 287.5 L 196.5 295 L 220.5 312 L 263.5 334 L 298.5 345 L 333.5 352 L 370.5 355 L 377 358.5 L 377 363.5 L 370.5 370 L 358 381.5 L 356.5 384 L 347 391.5 L 335.5 406 L 334 407.5 L 264 486.5 L 226.5 539 Q 222.5 542.5 213.5 541 L 184.5 535 L 136.5 517 Q 103.9 500.6 80 475.5 Q 48.3 442.7 29 397.5 L 20 373.5 Q 19.7 359.3 14 350.5 L 11 313.5 L 12 298.5 L 11 278.5 L 16 233.5 L 30 184.5 Q 51.7 135 85 98 L 92 92.5 L 102.5 81 Q 149.6 37.6 219.5 17 L 253.5 12 L 338.5 10 Z M 332 19 L 253 21 Q 239 26 221 27 L 199 34 Q 141 55 102 94 L 71 130 L 44 176 L 29 219 L 20 273 L 20 322 L 29 370 Q 41 411 65 441 L 72 446 L 74 446 L 70 418 L 71 396 L 80 365 Q 93 337 114 318 L 139 299 L 188 274 L 209 268 L 255 260 L 312 261 L 438 260 L 449 261 L 534 261 L 557 259 L 572 255 L 590 253 L 631 235 Q 662 216 688 191 Q 716 165 732 128 L 749 77 L 753 33 L 752 26 L 745 21 L 617 20 L 597 21 L 456 19 L 452 20 L 332 19 Z "/>
+    <path fill="#f7b8a0" d="M 559.5 291 Q 576.6 289.4 586.5 295 L 639.5 318 L 693 357.5 L 701 368 L 715 378.5 L 747 432.5 L 755 454.5 L 763 487.5 L 766 530.5 L 766 569.5 L 752 637.5 L 742 656.5 L 739 666.5 Q 717.2 708.7 684.5 740 L 648.5 771 L 605.5 794 L 583.5 803 L 542.5 814 L 499.5 818 L 484.5 817 L 471.5 818 L 457.5 817 L 399.5 818 L 381.5 817 L 303.5 818 L 198.5 817 L 169.5 818 L 160.5 817 L 147.5 818 L 126.5 817 L 112.5 818 L 93.5 817 L 33.5 818 Q 21.8 818.2 17 811.5 L 15 798.5 L 17 773.5 L 24 738.5 L 38 699.5 L 59 662.5 Q 78.5 634.5 102.5 611 L 138.5 585 L 180.5 565 L 203.5 558 L 230.5 554 L 244.5 554 L 251.5 555 L 271.5 554 L 275.5 555 Q 287.9 551.9 304.5 553 L 327.5 555 L 387.5 554 L 392.5 555 L 425.5 554 L 443.5 556 L 554.5 556 L 580.5 551 L 585 547.5 L 579.5 540 L 537.5 516 L 511.5 505 L 465.5 488 L 441.5 482 L 422.5 481 L 412 474.5 Q 410.9 464.9 417.5 463 Q 435 452.5 448 437.5 L 505 369.5 Q 515 349.5 530 334.5 L 555.5 293 L 559.5 291 Z M 704 388 L 703 392 L 705 413 Q 707 437 702 456 L 686 493 L 667 516 Q 627 553 562 564 L 421 563 L 395 564 L 302 562 L 232 563 L 193 572 Q 143 587 109 618 Q 75 650 52 692 L 36 730 L 29 761 L 25 793 L 26 804 L 33 808 L 74 809 L 77 808 L 321 809 L 338 808 L 419 809 L 518 807 L 536 805 L 571 797 Q 606 785 636 768 Q 659 753 678 734 Q 710 703 732 661 L 746 623 L 756 568 L 756 518 L 749 468 L 734 428 L 716 396 Q 713 388 704 388 Z "/>
+    <path fill="#ffffff" d="M 331.5 19 L 451.5 20 L 455.5 19 L 596.5 21 L 616.5 20 L 744.5 21 L 752 25.5 L 753 32.5 L 749 76.5 L 732 127.5 Q 715.8 165.3 687.5 191 Q 662.3 216.3 630.5 235 L 589.5 253 L 571.5 255 L 556.5 259 L 533.5 261 L 448.5 261 L 437.5 260 L 311.5 261 L 254.5 260 L 208.5 268 L 187.5 274 L 138.5 299 L 114 317.5 Q 93.2 337.2 80 364.5 L 71 395.5 L 70 417.5 L 74 445.5 L 71.5 446 L 65 440.5 Q 41.1 410.9 29 369.5 L 20 321.5 L 20 272.5 L 29 218.5 L 44 175.5 L 71 129.5 L 101.5 94 Q 141 55 198.5 34 L 220.5 27 Q 238.8 26.3 252.5 21 L 331.5 19 Z "/>
+    <path fill="#ffffff" d="M 704 388 Q 712.9 388.2 716 395.5 L 734 427.5 L 749 467.5 L 756 517.5 L 756 567.5 L 746 622.5 L 732 660.5 Q 710.4 702.9 677.5 734 Q 658.9 753.4 635.5 768 Q 605.7 785.2 570.5 797 L 535.5 805 L 517.5 807 L 418.5 809 L 337.5 808 L 320.5 809 L 76.5 808 L 73.5 809 L 32.5 808 L 26 803.5 L 25 792.5 L 29 760.5 L 36 729.5 L 52 691.5 Q 75.1 649.6 108.5 618 Q 142.7 587.2 192.5 572 L 231.5 563 L 301.5 562 L 394.5 564 L 420.5 563 L 561.5 564 Q 627.3 552.8 667 515.5 L 686 492.5 L 702 455.5 Q 706.9 437.4 705 412.5 L 703 391.5 L 704 388 Z "/>
+  </g>
+  <text x="193" y="156" font-family="'Plus Jakarta Sans','Inter',sans-serif" font-size="59" font-weight="700" letter-spacing="-0.5" fill="#ffffff">Spendwise</text>
+
+  <g font-family="'Plus Jakarta Sans','Inter',sans-serif" fill="#ffffff">
+    <text x="467" y="477" font-size="106" font-weight="800" letter-spacing="-2">Create a</text>
+    <text x="468" y="590" font-size="106" font-weight="800" letter-spacing="-2">Spendwise account</text>
+    <text x="467" y="683" font-size="42" font-weight="500" opacity="0.97">Smart spending starts here.</text>
+    <text x="467" y="741" font-size="42" font-weight="500" opacity="0.97">Track, save, and grow.</text>
+  </g>
+</svg>

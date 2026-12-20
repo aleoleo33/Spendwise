@@ -1,12 +1,28 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import Navbar from '@/components/layout/Navbar';
 import ThemeInitializer from '@/components/layout/ThemeInitializer';
+import { useSession } from '@/lib/auth-client';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const router = useRouter();
+  const { data: session, isPending } = useSession();
+
+  useEffect(() => {
+    if (!isPending && !session) router.replace('/login');
+  }, [isPending, session, router]);
+
+  if (isPending || !session) {
+    return (
+      <div className="grid min-h-svh place-items-center bg-background text-sm text-muted-foreground">
+        Memuat sesi…
+      </div>
+    );
+  }
 
   return (
     <>

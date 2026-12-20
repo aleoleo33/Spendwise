@@ -93,6 +93,11 @@ export default function BudgetsPage() {
         </button>
       </div>
 
+      {state.budgets.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
+          Belum ada anggaran. Tambahkan batas pengeluaran pertama untuk mulai memantau.
+        </p>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {state.budgets.map((budget) => {
           const spent = getBudgetSpent(budget.category, budget.month);
@@ -165,6 +170,7 @@ export default function BudgetsPage() {
           );
         })}
       </div>
+      )}
 
       {showForm && <BudgetForm budget={editing} onClose={() => setShowForm(false)} />}
     </div>

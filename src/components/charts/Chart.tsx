@@ -14,7 +14,7 @@ import React, { useMemo, useRef, useState } from 'react';
 const INK = 'var(--chart-ink, #0f1013)';
 const MUTED = 'var(--muted-foreground, #64748b)';
 const GRID = 'var(--chart-grid, #eceef2)';
-const HUE = 'var(--chart-1, #1d5fbf)';
+const HUE = 'var(--chart-1, #ef5227)';
 
 const textWidth = (s: string, size: number): number => s.length * size * 0.55;
 
@@ -161,9 +161,9 @@ export function LineChart({
         {/* SVG Gradient Palettes — Disciplined Sapphire & Emerald Atmospheric Fades */}
         <defs>
           <linearGradient id="area-gradient-sapphire" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1d5fbf" stopOpacity="0.28" />
-            <stop offset="60%" stopColor="#1d5fbf" stopOpacity="0.06" />
-            <stop offset="100%" stopColor="#1d5fbf" stopOpacity="0.0" />
+            <stop offset="0%" stopColor="#ef5227" stopOpacity="0.28" />
+            <stop offset="60%" stopColor="#ef5227" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="#ef5227" stopOpacity="0.0" />
           </linearGradient>
           <linearGradient id="area-gradient-emerald" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#059669" stopOpacity="0.18" />
@@ -381,7 +381,7 @@ export function LineChart({
                   </span>
                   <span
                     className={`tabular-nums font-semibold ${
-                      isLead ? 'text-[#1d5fbf]' : 'text-foreground'
+                      isLead ? 'text-[var(--accent-hue)]' : 'text-foreground'
                     }`}
                   >
                     {val == null ? '–' : format(val)}
@@ -407,9 +407,9 @@ export interface BarRow {
 }
 
 const GRADIENT_PALETTES = [
-  'linear-gradient(90deg, #1d5fbf 0%, #38bdf8 100%)', // taste-skill-ignore
-  'linear-gradient(90deg, #0284c7 0%, #38bdf8 100%)', // taste-skill-ignore
-  'linear-gradient(90deg, #0f766e 0%, #2dd4bf 100%)', // taste-skill-ignore
+  'linear-gradient(90deg, #ef5227 0%, #ff9a6b 100%)', // taste-skill-ignore
+  'linear-gradient(90deg, #e0561f 0%, #ff9a6b 100%)', // taste-skill-ignore
+  'linear-gradient(90deg, #b45309 0%, #fbbf24 100%)', // taste-skill-ignore
   'linear-gradient(90deg, #334155 0%, #64748b 100%)', // taste-skill-ignore
   'linear-gradient(90deg, #475569 0%, #94a3b8 100%)', // taste-skill-ignore
 ];
@@ -494,7 +494,7 @@ export function PlanTrack({
   const getGradient = () => {
     if (variant === 'goal') {
       // Wealth growth gradient (Sapphire -> Emerald)
-      return 'linear-gradient(90deg, #1d5fbf 0%, #10b981 100%)'; // taste-skill-ignore
+      return 'linear-gradient(90deg, #ef5227 0%, #10b981 100%)'; // taste-skill-ignore
     }
     if (over) {
       // Overrun red gradient
@@ -505,7 +505,7 @@ export function PlanTrack({
       return 'linear-gradient(90deg, #d97706 0%, #f59e0b 100%)'; // taste-skill-ignore
     }
     // Disciplined azure gradient
-    return 'linear-gradient(90deg, #1d5fbf 0%, #2563eb 100%)'; // taste-skill-ignore
+    return 'linear-gradient(90deg, #ef5227 0%, #f59e0b 100%)'; // taste-skill-ignore
   };
 
   return (
@@ -643,8 +643,8 @@ export function ColumnChart({
         <defs>
           {/* Vertical gradient: Sapphire for primary / net */}
           <linearGradient id="col-grad-sapphire" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#38bdf8" />
-            <stop offset="100%" stopColor="#1d5fbf" stopOpacity={0.9} />
+            <stop offset="0%" stopColor="#ff9a6b" />
+            <stop offset="100%" stopColor="#ef5227" stopOpacity={0.9} />
           </linearGradient>
 
           {/* Vertical gradient: Emerald for income */}
@@ -787,7 +787,7 @@ export function ColumnChart({
             {series.map((s) => {
               const val = s.values[hover] ?? 0;
               const colorDot =
-                s.tone === 'success' ? '#1b7a42' : s.tone === 'neutral' ? '#64748b' : '#1d5fbf';
+                s.tone === 'success' ? '#1b7a42' : s.tone === 'neutral' ? '#64748b' : '#ef5227';
 
               return (
                 <div key={s.name} className="flex items-center justify-between gap-3">
@@ -825,11 +825,11 @@ interface DonutChartProps {
 }
 
 const DONUT_GRADIENT_DEFS = [
-  { id: 'donut-grad-0', from: '#1d5fbf', to: '#38bdf8' }, // Sapphire
-  { id: 'donut-grad-1', from: '#0284c7', to: '#7dd3fc' }, // Sky
+  { id: 'donut-grad-0', from: '#ef5227', to: '#ff9a6b' }, // Ember
+  { id: 'donut-grad-1', from: '#f59e0b', to: '#fcd34d' }, // Amber
   { id: 'donut-grad-2', from: '#0f766e', to: '#2dd4bf' }, // Teal
-  { id: 'donut-grad-3', from: '#334155', to: '#64748b' }, // Slate Blue
-  { id: 'donut-grad-4', from: '#475569', to: '#94a3b8' }, // Steel
+  { id: 'donut-grad-3', from: '#44403c', to: '#78716c' }, // Stone
+  { id: 'donut-grad-4', from: '#9a3412', to: '#ea580c' }, // Rust
 ];
 
 export function DonutChart({
@@ -927,7 +927,7 @@ export function DonutChart({
           <p className="text-sm font-bold text-foreground tabular-nums tracking-tight">
             {format(active ? active.value : total)}
           </p>
-          <p className="text-xs font-semibold text-[#1d5fbf] dark:text-[#38bdf8] tabular-nums">
+          <p className="text-xs font-semibold text-[var(--accent-hue)] dark:text-[var(--accent-hue)] tabular-nums">
             {active ? `${active.percent}%` : (subLabel ?? `${slices.length} kategori`)}
           </p>
         </div>
@@ -975,10 +975,10 @@ export interface AssetSegment {
 }
 
 const ASSET_GRADIENTS = [
-  'linear-gradient(90deg, #1d5fbf, #38bdf8)', // taste-skill-ignore
-  'linear-gradient(90deg, #0284c7, #38bdf8)', // taste-skill-ignore
+  'linear-gradient(90deg, #ef5227, #ff9a6b)', // taste-skill-ignore
+  'linear-gradient(90deg, #f59e0b, #fcd34d)', // taste-skill-ignore
   'linear-gradient(90deg, #0f766e, #2dd4bf)', // taste-skill-ignore
-  'linear-gradient(90deg, #475569, #94a3b8)', // taste-skill-ignore
+  'linear-gradient(90deg, #44403c, #78716c)', // taste-skill-ignore
 ];
 
 export function AssetAllocationBar({

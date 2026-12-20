@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
-import { query, getDefaultUser } from '@/lib/db';
-import { apiSuccess, apiZeroState, handleApiError } from '@/lib/api-response';
+import { query } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
+import { apiSuccess, apiZeroState, apiError, handleApiError } from '@/lib/api-response';
 
 interface TxCalendarRow {
   id: string;
@@ -26,12 +27,21 @@ interface SubCalendarRow {
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const url = new URL(req.url);
 
     const now = new Date();
-    const year = parseInt(url.searchParams.get('year') || String(now.getFullYear()), 10);
-    const month = parseInt(url.searchParams.get('month') || String(now.getMonth() + 1), 10); // 1-12
+    const yearParam = url.searchParams.get('year');
+    const monthParam = url.searchParams.get('month');
+    const year = yearParam === null || yearParam === '' ? now.getFullYear() : Number(yearParam);
+    const month = monthParam === null || monthParam === '' ? now.getMonth() + 1 : Number(monthParam); // 1-12
+
+    if (!Number.isInteger(year) || year < 1970 || year > 9999) {
+      return apiError('Parameter tahun tidak valid', 'VALIDATION_ERROR', 400);
+    }
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+      return apiError('Parameter bulan tidak valid (1-12)', 'VALIDATION_ERROR', 400);
+    }
 
     const startOfMonth = new Date(year, month - 1, 1);
     const endOfMonth = new Date(year, month, 0, 23, 59, 59);

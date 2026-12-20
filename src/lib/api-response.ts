@@ -73,11 +73,18 @@ export function apiError(
   );
 }
 
-export function handleApiError(error: unknown) {
-  console.error('API Error:', error);
-  if (error instanceof Error) {
-    return apiError(error.message, 'INTERNAL_SERVER_ERROR', 500);
+export class UnauthorizedError extends Error {
+  constructor() {
+    super('Sesi tidak valid. Silakan masuk terlebih dahulu.');
+    this.name = 'UnauthorizedError';
   }
+}
+
+export function handleApiError(error: unknown) {
+  if (error instanceof UnauthorizedError) {
+    return apiError(error.message, 'UNAUTHORIZED', 401);
+  }
+  console.error('API Error:', error);
   return apiError('Terjadi kesalahan internal pada server.', 'INTERNAL_SERVER_ERROR', 500);
 }
 

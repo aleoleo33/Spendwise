@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { query, getDefaultUser } from '@/lib/db';
+import { query } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, apiZeroState, apiError, handleApiError } from '@/lib/api-response';
 import { z } from 'zod';
 
@@ -21,12 +22,16 @@ interface BudgetJoinRow {
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const url = new URL(req.url);
 
     const now = new Date();
     const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const month = url.searchParams.get('month') || currentMonthStr;
+
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return apiError('Parameter bulan tidak valid (format YYYY-MM)', 'VALIDATION_ERROR', 400);
+    }
 
     // Parse month date range for expense calculations
     const [yearStr, monthNumStr] = month.split('-');
@@ -121,7 +126,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const body = await req.json();
     const parsed = budgetSchema.safeParse(body);
 

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { query, getDefaultUser } from '@/lib/db';
+import { query } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, apiZeroState, apiError, handleApiError } from '@/lib/api-response';
 import { z } from 'zod';
 
@@ -24,7 +25,7 @@ interface AccountRow {
 
 export async function GET() {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
 
     const sql = `
       SELECT 
@@ -83,7 +84,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const body = await req.json();
     const parsed = createAccountSchema.safeParse(body);
 

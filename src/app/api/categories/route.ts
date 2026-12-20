@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { query, getDefaultUser } from '@/lib/db';
+import { query } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, apiError, handleApiError } from '@/lib/api-response';
 import { z } from 'zod';
 
@@ -21,9 +22,13 @@ interface CategoryRow {
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const url = new URL(req.url);
-    const type = url.searchParams.get('type') as 'income' | 'expense' | null;
+    const typeParam = url.searchParams.get('type');
+    if (typeParam !== null && typeParam !== '' && typeParam !== 'income' && typeParam !== 'expense') {
+      return apiError('Parameter tipe tidak valid', 'VALIDATION_ERROR', 400);
+    }
+    const type = typeParam === 'income' || typeParam === 'expense' ? typeParam : null;
 
     let sql = `
       SELECT id, name, type, color, icon, is_system
@@ -58,7 +63,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const body = await req.json();
     const parsed = categorySchema.safeParse(body);
 

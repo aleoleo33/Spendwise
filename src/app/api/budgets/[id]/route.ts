@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { query, getDefaultUser } from '@/lib/db';
+import { query } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, apiError, handleApiError } from '@/lib/api-response';
 
 export async function DELETE(
@@ -7,7 +8,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const { id } = await params;
 
     const delRes = await query('DELETE FROM budgets WHERE id = $1 AND user_id = $2 RETURNING id', [id, user.id]);
@@ -27,7 +28,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const { id } = await params;
     const body = await req.json();
 

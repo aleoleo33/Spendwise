@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server';
-import { query, withTransaction, getDefaultUser } from '@/lib/db';
+import { query, withTransaction } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, handleApiError } from '@/lib/api-response';
 
 export async function GET() {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
 
     const [
       accountCountRes,
@@ -50,7 +51,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
     const url = new URL(req.url);
     const withSample = url.searchParams.get('sample') === 'true';
 
@@ -331,7 +332,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE() {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
 
     // Reset database to pure zero state atomically
     await withTransaction(async (client) => {

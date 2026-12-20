@@ -1,4 +1,5 @@
-import { query, getDefaultUser } from '@/lib/db';
+import { query } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
 import { apiSuccess, apiZeroState, handleApiError } from '@/lib/api-response';
 
 interface AccountSummaryRow {
@@ -40,7 +41,7 @@ interface SubSummaryRow {
 
 export async function GET() {
   try {
-    const user = await getDefaultUser();
+    const user = await requireUser();
 
     // Check account count and total transactions
     const [accountsRes, txCountRes] = await Promise.all([

@@ -5,16 +5,20 @@ import type {
   FinanceState, Transaction, Account, Budget, SavingsGoal, Subscription, UserPreferences,
 } from '@/types';
 import {
-  MOCK_TRANSACTIONS, MOCK_ACCOUNTS, MOCK_BUDGETS, MOCK_GOALS,
-  MOCK_SUBSCRIPTIONS, MOCK_BILLS, DEFAULT_PREFERENCES,
-} from '@/lib/mock-data';
-import {
   monthlySeries, categorySpend, upcoming, goalProgress,
   monthWindow, monthKey, type MonthlyPoint, type CategorySpend,
   type AccountBalance, type UpcomingItem, type GoalProgress,
 } from '@/lib/ledger';
+import { useSession } from '@/lib/auth-client';
 
-const STORAGE_KEY = 'spendwise-data-v2';
+const storageKeyFor = (userId: string) => `spendwise-data-v3-${userId}`;
+
+const DEFAULT_PREFERENCES: UserPreferences = {
+  theme: 'light',
+  currency: 'IDR',
+  dateFormat: 'dd/MM/yyyy',
+  sidebarCollapsed: false,
+};
 
 type Action =
   | { type: 'SET_STATE'; payload: FinanceState }
@@ -37,12 +41,12 @@ type Action =
   | { type: 'UPDATE_PREFERENCES'; payload: Partial<UserPreferences> };
 
 const initialState: FinanceState = {
-  transactions: MOCK_TRANSACTIONS,
-  accounts: MOCK_ACCOUNTS,
-  budgets: MOCK_BUDGETS,
-  goals: MOCK_GOALS,
-  subscriptions: MOCK_SUBSCRIPTIONS,
-  bills: MOCK_BILLS,
+  transactions: [],
+  accounts: [],
+  budgets: [],
+  goals: [],
+  subscriptions: [],
+  bills: [],
   preferences: DEFAULT_PREFERENCES,
 };
 
@@ -169,32 +173,40 @@ interface FinanceContextValue {
 const FinanceContext = createContext<FinanceContextValue | undefined>(undefined);
 
 export function FinanceProvider({ children }: { children: React.ReactNode }) {
+  const { data: session, isPending } = useSession();
+  const userId = session?.user?.id ?? null;
+  const storageKey = userId ? storageKeyFor(userId) : null;
   const [state, dispatch] = useReducer(financeReducer, initialState);
-  const [isHydrated, setIsHydrated] = React.useState(false);
+  const [loadedKey, setLoadedKey] = React.useState<string | null>(null);
+  const ready = !isPending && loadedKey === storageKey;
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as FinanceState;
-        // A stored ledger from an older shape has no bills; merge onto the defaults.
-        dispatch({
-          type: 'SET_STATE',
-          payload: { ...initialState, ...parsed, bills: parsed.bills ?? MOCK_BILLS },
-        });
-      }
-    } catch {
-      /* fall back to the sample ledger */
-    }
+    if (isPending) return;
     const timer = setTimeout(() => {
-      setIsHydrated(true);
+      let next = initialState;
+      if (storageKey) {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved) {
+            const parsed = JSON.parse(saved) as FinanceState;
+            // A stored ledger from an older shape has no bills; merge onto the defaults.
+            next = { ...initialState, ...parsed, bills: parsed.bills ?? [] };
+          }
+        } catch {
+          /* fall back to the empty ledger */
+        }
+      }
+      dispatch({ type: 'SET_STATE', payload: next });
+      setLoadedKey(storageKey);
     }, 0);
     return () => clearTimeout(timer);
-  }, []);
+  }, [isPending, storageKey]);
 
   useEffect(() => {
-    if (isHydrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state, isHydrated]);
+    if (loadedKey && loadedKey === storageKey) {
+      localStorage.setItem(loadedKey, JSON.stringify(state));
+    }
+  }, [state, loadedKey, storageKey]);
 
   // Synchronize initial transactions from backend API
   useEffect(() => {
@@ -243,10 +255,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    if (isHydrated) {
+    if (userId && loadedKey === storageKey) {
       syncBackend();
     }
-  }, [isHydrated]);
+  }, [userId, loadedKey, storageKey]);
 
   const month = useMemo(() => monthWindow(), []);
 
@@ -370,7 +382,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       monthlyNet, savingsRate, totalBalance, netWorth, getAccountBalance, getBudgetSpent],
   );
 
-  if (!isHydrated) return null;
+  if (!ready) return null;
 
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;
 }

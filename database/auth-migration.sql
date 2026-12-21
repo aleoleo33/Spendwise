@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS session (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ip_address TEXT NULL,
     user_agent TEXT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_session_user_id ON session(user_id);
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS account (
     id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
     account_id TEXT NOT NULL,
     provider_id TEXT NOT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     access_token TEXT NULL,
     refresh_token TEXT NULL,
     id_token TEXT NULL,

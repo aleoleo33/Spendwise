@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useFinance } from '@/context/FinanceContext';
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/lib/constants';
+import { getSupabaseBrowserClient } from '@/lib/supabase-client';
 import {
   Dialog,
   DialogContent,
@@ -156,9 +157,9 @@ export default function TransactionForm({ transaction, onClose }: Props) {
       return;
     }
 
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    const maxSize = 10 * 1024 * 1024; // 10MB
     if (file.size > maxSize) {
-      setFileError('Ukuran berkas melebihi batas maksimum 5MB.');
+      setFileError('Ukuran berkas melebihi batas maksimum 10MB.');
       return;
     }
 
@@ -212,20 +213,33 @@ export default function TransactionForm({ transaction, onClose }: Props) {
 
       // 1. Upload receipt if new file selected
       if (receiptFile) {
-        const uploadFormData = new FormData();
-        uploadFormData.append('file', receiptFile);
-
         const uploadRes = await fetch('/api/upload', {
           method: 'POST',
-          body: uploadFormData,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename: receiptFile.name,
+            contentType: receiptFile.type,
+            size: receiptFile.size,
+          }),
         });
 
         const uploadJson = await uploadRes.json();
         if (!uploadRes.ok || !uploadJson.success) {
-          throw new Error(uploadJson.message || uploadJson.error || 'Gagal mengunggah berkas struk');
+          throw new Error(
+            uploadJson.error?.message || uploadJson.message || 'Gagal mengunggah berkas struk'
+          );
         }
 
-        finalReceiptUrl = uploadJson.data?.url || uploadJson.url;
+        const { path, token, url } = uploadJson.data;
+        const { error: storageError } = await getSupabaseBrowserClient()
+          .storage.from('receipts')
+          .uploadToSignedUrl(path, token, receiptFile, { contentType: receiptFile.type });
+
+        if (storageError) {
+          throw new Error(`Gagal mengunggah berkas struk: ${storageError.message}`);
+        }
+
+        finalReceiptUrl = url;
       }
 
       // 2. Resolve accounts

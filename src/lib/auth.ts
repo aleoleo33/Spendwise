@@ -11,7 +11,6 @@ const vercelOrigins = [
 
 export const auth = betterAuth({
   database: pool,
-  secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL || (vercelUrl ? `https://${vercelUrl}` : 'http://localhost:3000'),
   trustedOrigins: [...vercelOrigins, 'https://*.vercel.app'],
   emailAndPassword: {

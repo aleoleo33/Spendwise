@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import Navbar from '@/components/layout/Navbar';
 import ThemeInitializer from '@/components/layout/ThemeInitializer';
+import { FinanceProvider } from '@/context/FinanceContext';
 import { useSession } from '@/lib/auth-client';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -25,7 +26,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <>
+    <FinanceProvider>
       <ThemeInitializer />
       <div className="flex min-h-svh bg-background">
         <Sidebar mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
@@ -34,6 +35,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6">{children}</main>
         </div>
       </div>
-    </>
+    </FinanceProvider>
   );
 }

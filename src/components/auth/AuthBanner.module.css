@@ -1,0 +1,192 @@
+.banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 30px;
+  color: white;
+  background:
+    radial-gradient(ellipse at 22% 0%, #ffedce, transparent 60%),
+    linear-gradient(147deg, #ffb46d 18%, #ff762e 55%, #de390c 93%);
+}
+
+.banner::before,
+.banner::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  inset: 10% -110% -20% 22%;
+  transform: rotate(-34deg);
+  background: linear-gradient(170deg, #fff3cc6b, #ff914103 38%);
+  box-shadow: inset 0 2px 2px #fff3ce77, 0 -14px 48px #c44a071c;
+}
+
+.banner::after {
+  inset: 47% -80% -63% -28%;
+  transform: rotate(-24deg);
+  background: linear-gradient(165deg, #ff792b, #cf3009 43%, #ff7b2f);
+}
+
+.caption {
+  padding: 0 9% clamp(2.5rem, 8svh, 6rem);
+  font-size: clamp(2.5rem, min(4.3vw, 7svh), 5rem);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.1;
+}
+
+.scene {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  perspective: 1050px;
+  pointer-events: none;
+}
+
+.stack {
+  position: relative;
+  width: min(61%, 48svh, 540px);
+  aspect-ratio: 1;
+  margin: 10% 0 6%;
+  container-type: inline-size;
+  /* Separate the two card planes so they never intersect during a tilt. */
+  perspective: 1050px;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 450ms cubic-bezier(.2,.7,.2,1);
+}
+
+.rear,
+.front {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 400 / 252;
+  border-radius: 5cqw;
+  background: linear-gradient(110deg, #633928, #ffdba3 22%, #895335 35%, #4c2e23 85%, #ffe0b6);
+  box-shadow: 0 4cqw 5cqw -1cqw #80280e75, 0 12cqw 9cqw -5cqw #92230d80;
+}
+
+.rear {
+  top: 1%;
+  left: 10%;
+  transform: translateZ(-35px) rotateX(19deg) rotateY(-19deg) rotateZ(17deg);
+  color: #784013;
+  background: linear-gradient(110deg, #c7864b, #fff7e2 40%, #bb7743 75%, #fad3a1);
+}
+
+.front {
+  top: 31%;
+  left: -7%;
+  transform: translateZ(30px) rotateX(19deg) rotateY(16deg) rotateZ(-17deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0 0 1.4%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(123deg, #494741, #232120 37%, #100f0e 85%);
+  box-shadow: inset 0 1px 2px #fff9, inset 1px 0 1px #fff6, 0 2px 3px #20120c66;
+}
+
+.rear .face {
+  background: linear-gradient(132deg, #fff8e8 8%, #f2c48c 55%, #fff9ec);
+}
+
+.face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, #fff2, transparent 63%) var(--glint, 50%) 0 / 200% 100%;
+  transition: background-position 500ms ease-out;
+}
+
+.waves {
+  position: absolute;
+  inset: 0;
+  color: #ffb582;
+  mask-image: linear-gradient(115deg, transparent 23%, #000 72%, #0004);
+}
+
+.rear .waves {
+  color: #fff9;
+}
+
+.wordmark {
+  position: absolute;
+  top: 10%;
+  left: 7%;
+  font-size: 5.6cqw;
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+
+.signal {
+  position: absolute;
+  width: 8%;
+  height: auto;
+  right: 7%;
+  top: 10%;
+}
+
+.chip {
+  position: absolute;
+  top: 42%;
+  left: 7%;
+  width: 13%;
+  border-radius: 2cqw;
+  color: #805122;
+  background: linear-gradient(125deg, #da982c, #fff4be 40%, #e3ac46 78%, #ffeeaf);
+  box-shadow: 0 1px 1px #fff6, 0 -1px 2px #0009;
+}
+
+.number {
+  position: absolute;
+  left: 7%;
+  bottom: 12%;
+  font: 500 4.1cqw var(--font-mono);
+  letter-spacing: .13cqw;
+}
+
+.circles {
+  position: absolute;
+  right: 7%;
+  bottom: 10%;
+  width: 10%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffac31;
+  box-shadow: -6.5cqw 0 #ff5521;
+}
+
+@media (width < 900px) {
+  .banner {
+    height: clamp(120px, 23svh, 240px);
+    border-radius: 21px;
+    justify-content: center;
+    background: linear-gradient(60deg, #c53005 12%, #f9601e 49%, #ffe6bd);
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0 0 0 47%;
+  }
+
+  .stack {
+    width: min(72%, 18svh, 200px);
+    margin: 0;
+  }
+
+  .caption {
+    padding: 0 0 0 6%;
+    font-size: clamp(16px, 5vw, 40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack {
+    transform: none;
+    transition: none;
+  }
+}

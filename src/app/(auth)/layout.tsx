@@ -1,24 +1,12 @@
-'use client';
-
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import AuthBanner from '@/components/auth/AuthBanner';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const isLogin = usePathname()?.startsWith('/login');
   return (
-    <main className="grid min-h-svh lg:grid-cols-2">
-      <div className="relative hidden lg:block">
-        <Image
-          src={isLogin ? '/auth-login.svg' : '/auth-register.svg'}
-          alt={isLogin ? 'Welcome back to Spendwise' : 'Create a Spendwise account'}
-          fill
-          priority
-          unoptimized
-          sizes="50vw"
-          className="object-cover object-center"
-        />
+    <main className="grid min-h-svh grid-rows-[auto_1fr] bg-card p-3 min-[900px]:grid-cols-2 min-[900px]:grid-rows-1 min-[900px]:p-5">
+      <AuthBanner />
+      <div className="grid place-items-center px-3 py-8 sm:px-10 min-[900px]:py-12">
+        {children}
       </div>
-      <div className="grid place-items-center px-4 py-10">{children}</div>
     </main>
   );
 }

@@ -3,10 +3,17 @@ import { headers } from 'next/headers';
 import { pool, query, type UserRecord } from '@/lib/db';
 import { UnauthorizedError } from '@/lib/api-response';
 
+const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+const vercelOrigins = [
+  process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`,
+  process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
+].filter((origin): origin is string => Boolean(origin));
+
 export const auth = betterAuth({
   database: pool,
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
+  baseURL: process.env.BETTER_AUTH_URL || (vercelUrl ? `https://${vercelUrl}` : 'http://localhost:3000'),
+  trustedOrigins: [...vercelOrigins, 'https://*.vercel.app'],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
